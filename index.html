@@ -62,6 +62,9 @@ body.touch .touch-only,body.pad .pad-only{display:block}
 #bossIntro small{letter-spacing:12px;color:#c33;font-size:17px}
 #bossIntro h1{font-size:76px;letter-spacing:16px;margin:4px 0 6px;color:#e22;font-family:Georgia,serif;font-weight:normal;text-shadow:0 0 30px rgba(255,0,0,.6)}
 #bossIntro p{color:#e8dca8;font-size:18px;margin:4px 0;max-width:720px;line-height:1.6}
+#compass{position:fixed;left:50%;top:62px;transform:translateX(-50%);text-align:center;pointer-events:none;display:none;text-shadow:0 0 5px #000;z-index:1}
+#compass i{display:block;font-style:normal;font-size:26px;color:#9fe89f;line-height:1;transition:transform .08s linear}
+#compass span{font-size:13px;color:#e8dca8;letter-spacing:1px}
 #fuseProg{position:fixed;left:50%;top:57%;width:220px;margin-left:-110px;height:12px;border:1px solid #e8dca8;background:rgba(0,0,0,.55);display:none;pointer-events:none}
 #fuseProg::before{content:'퓨즈를 올리는 중…';position:absolute;left:0;right:0;top:-24px;text-align:center;font-size:14px;text-shadow:0 0 4px #000}
 #fuseProg i{display:block;height:100%;width:0;background:#7fe07f}
@@ -95,7 +98,7 @@ body.touch .touch-only,body.pad .pad-only{display:block}
   <p style="color:#c98">기어다니는 것은 앞을 못 본다. 웅크리면 [C] 발소리가 나지 않는다.</p>
   <p style="color:#c98">가만히 서 있는 사람들은… 네가 안 볼 때만 움직인다.</p>
   <p style="color:#e55"><b>종이를 다 모으면 보스가 깨어난다.</b> 벽의 퓨즈 3개를 올려 출구 전원을 켜고 도망쳐라.</p>
-  <p style="color:#8f845a">목숨은 3개. 잡히면 처음 자리에서 깨어난다 (모은 종이는 그대로).</p>
+  <p style="color:#8f845a">목숨은 5개. 잡혀도 그 자리에서 깨어난다 (모은 종이·퓨즈는 그대로). 지도는 끝이 없다 — 화면 위 <b>초록 화살표</b>가 종이·퓨즈·출구 쪽을 가리킨다.</p>
   <div class="keys">
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 &nbsp;·&nbsp; <b>마우스</b> 또는 <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 시점 &nbsp;·&nbsp; <kbd>Shift</kbd> 달리기 &nbsp;·&nbsp; <kbd>C</kbd> 웅크리기 &nbsp;·&nbsp; <kbd>F</kbd> 손전등 &nbsp;·&nbsp; <kbd>Esc</kbd> 일시정지<br>
     뛰면 발소리가 멀리 들린다. 멈추면 숨을 고를 수 있다. 헤드폰 권장.
@@ -127,6 +130,7 @@ body.touch .touch-only,body.pad .pad-only{display:block}
 
 <div id="bossBar"><b id="bossName"></b><span id="bossHint"></span></div>
 <div id="bossIntro"><small>B O S S</small><h1 id="biName"></h1><p id="biSub"></p><p id="biHint" style="color:#9fe89f"></p></div>
+<div id="compass"><i id="cArrow">▲</i><span id="cText"></span></div>
 <div id="fuseProg"><i id="fuseFill"></i></div>
 <div id="tui">
   <div id="joyHint">왼쪽을 끌어서<br>이동</div>
@@ -148,10 +152,10 @@ if (!gl) { $('err').classList.remove('hidden'); $('err').textContent = '이 브�
 
 const CELL = 3.0, WALL_H = 3.0, EYE = 1.6, PR = 0.3;
 const STAGES = [
-  {name: 'LEVEL 0', sub: '로비',       size: 31, items: 3, ents: 1, crawlers: 0, watchers: 2, chase: 3.2, lampAlive: 0.75, fog: 22, rooms: 4, loop: 0.32, boss: 'giant'},
-  {name: 'LEVEL 1', sub: '습한 복도',  size: 37, items: 4, ents: 1, crawlers: 1, watchers: 3, chase: 3.45, lampAlive: 0.58, fog: 19, rooms: 5, loop: 0.28, boss: 'shade'},
-  {name: 'LEVEL 2', sub: '꺼져가는 방', size: 43, items: 4, ents: 1, crawlers: 2, watchers: 4, chase: 3.7, lampAlive: 0.42, fog: 16, rooms: 6, loop: 0.25, boss: 'hound'},
-  {name: 'LEVEL 3', sub: '끝의 방',    size: 39, items: 3, ents: 1, crawlers: 1, watchers: 2, chase: 3.6, lampAlive: 0.38, fog: 16, rooms: 5, loop: 0.3, boss: 'statue'},
+  {name: 'LEVEL 0', sub: '로비',       size: 31, items: 3, ents: 1, crawlers: 0, watchers: 2, chase: 2.8, lampAlive: 0.75, fog: 22, rooms: 4, loop: 0.32, boss: 'giant'},
+  {name: 'LEVEL 1', sub: '습한 복도',  size: 37, items: 3, ents: 1, crawlers: 1, watchers: 3, chase: 2.95, lampAlive: 0.58, fog: 19, rooms: 5, loop: 0.28, boss: 'shade'},
+  {name: 'LEVEL 2', sub: '꺼져가는 방', size: 43, items: 3, ents: 1, crawlers: 1, watchers: 3, chase: 3.1, lampAlive: 0.42, fog: 16, rooms: 6, loop: 0.25, boss: 'hound'},
+  {name: 'LEVEL 3', sub: '끝의 방',    size: 39, items: 3, ents: 1, crawlers: 1, watchers: 2, chase: 3.1, lampAlive: 0.42, fog: 16, rooms: 5, loop: 0.3, boss: 'statue'},
 ];
 
 function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -297,13 +301,13 @@ uniform mat4 uVP; out vec2 vUv; out vec3 vW; out vec3 vN;
 void main(){ vUv=aUv; vW=aPos; vN=aNrm; gl_Position=uVP*vec4(aPos,1.0); }`;
 const FS = `#version 300 es
 precision highp float;
-uniform sampler2D uTex; uniform sampler2D uLight; uniform vec2 uMapSize; uniform float uCell;
+uniform sampler2D uTex; uniform sampler2D uLight; uniform vec2 uMapSize; uniform vec2 uOrigin; uniform float uCell;
 uniform vec3 uCam; uniform vec3 uCamDir; uniform float uTorch; uniform float uShade; uniform float uFlicker; uniform vec3 uFog; uniform float uFogDist; uniform float uEmissive; uniform float uGlow; uniform float uDark;
 in vec2 vUv; in vec3 vW; in vec3 vN; out vec4 o;
 void main(){
   vec4 t = texture(uTex, vUv);
   if (t.a < 0.5) discard;
-  vec2 lp = (vW.xz + vN.xz*0.45) / uCell;
+  vec2 lp = (vW.xz + vN.xz*0.45) / uCell - uOrigin;
   float L = texture(uLight, lp / uMapSize).r;
   float d = length(vW - uCam);
   float nearL = 0.30*max(0.0, 1.0 - d/6.5);
@@ -324,7 +328,7 @@ const prog = gl.createProgram();
 gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
 if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
 gl.useProgram(prog);
-const U = {}; for (const n of ['uCamDir','uTorch','uShade','uVP','uTex','uLight','uMapSize','uCell','uCam','uFlicker','uFog','uFogDist','uEmissive','uGlow','uDark']) U[n] = gl.getUniformLocation(prog, n);
+const U = {}; for (const n of ['uCamDir','uTorch','uShade','uVP','uTex','uLight','uMapSize','uOrigin','uCell','uCam','uFlicker','uFog','uFogDist','uEmissive','uGlow','uDark']) U[n] = gl.getUniformLocation(prog, n);
 gl.uniform1i(U.uTex, 0); gl.uniform1i(U.uLight, 1); gl.uniform1f(U.uCell, CELL);
 const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
 
@@ -534,23 +538,10 @@ function texFuse(on){
 
 function placeFuses(){
   fuses = []; fusesOn = 0; fuseHold = 0;
-  const dist = bfs(cellOf(player.x, player.z)), open = [];
-  for (let i = 0; i < W*H; i++) if (dist[i] > 0) open.push(i);
-  let tries = 0;
-  while (fuses.length < FUSES && tries++ < 8000){
-    const c = open[rng()*open.length | 0];
-    if (dist[c] < (tries < 4000 ? 6 : 2) || c === doorInfo.cell) continue;
-    const x = c % W, y = c / W | 0;
-    const walls = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dy]) => isSolid(x+dx, y+dy));
-    if (!walls.length) continue;
-    const [dx, dy] = walls[rng()*walls.length | 0], nx = -dx, nz = -dy, tx = -nz, tz = nx;
-    const fx = cx_(c) + dx*CELL/2 + nx*0.02, fz = cz_(c) + dy*CELL/2 + nz*0.02;
-    const px = cx_(c) + dx*CELL/2 + nx*0.75, pz = cz_(c) + dy*CELL/2 + nz*0.75;
-    const minSep = tries < 4000 ? W*CELL*0.2 : 4;
-    if (fuses.some(f => Math.hypot(px - f.x, pz - f.z) < minSep)) continue;
-    const hw = 0.28, hh = 0.42, yc = 1.35;
-    const P = [[-hw,-hh,1,0],[hw,-hh,0,0],[hw,hh,0,1],[-hw,hh,1,1]].map(([a, b, u, v]) => [fx + tx*a, yc + b, fz + tz*a, u, v]);
-    fuses.push({x: px, z: pz, P, n: [nx, 0, nz], on: false, ping: rng()*2});
+  const dist = bfs(cellOf(player.x, player.z));
+  for (let k = 0; k < FUSES; k++){
+    const sp = wallSpot(pickWallCell(dist, 4, 12, fuses, 9), 0.28, 0.42, 1.35, 0, 0, 0.75);
+    if (sp) fuses.push(Object.assign(sp, {on: false, ping: rng()*2}));
   }
 }
 
@@ -602,11 +593,11 @@ function updateFuses(dt){
   for (const f of fuses) if (!f.on && Math.hypot(f.x - player.x, f.z - player.z) < 1.35) near = f;
   if (near){
     fuseHold += dt;
-    $('fuseProg').style.display = 'block'; $('fuseFill').style.width = Math.min(100, fuseHold/1.6*100).toFixed(0) + '%';
-    if (fuseHold >= 1.6){
+    $('fuseProg').style.display = 'block'; $('fuseFill').style.width = Math.min(100, fuseHold/1.0*100).toFixed(0) + '%';
+    if (fuseHold >= 1.0){
       near.on = true; fusesOn++; fuseHold = 0; $('fuseProg').style.display = 'none';
       audio.fuse(); bossNoise(); updateHUD();
-      if (fusesOn >= FUSES){ showMsg('전원이 들어왔다! 초록 EXIT 로 달려라', 4); audio.unlock(); }
+      if (fusesOn >= FUSES){ placeDoor(pField || bfs(cellOf(player.x, player.z)), 6, 12); showMsg('전원이 들어왔다! 가까운 곳에 초록 EXIT 가 나타났다 — 화살표를 따라가라', 4); audio.unlock(); }
       else showMsg('퓨즈를 올렸다 (' + fusesOn + '/' + FUSES + ') — 철컥, 소리가 울렸다', 3);
     }
   } else if (fuseHold > 0 || $('fuseProg').style.display !== 'none'){ fuseHold = 0; $('fuseProg').style.display = 'none'; }
@@ -649,21 +640,21 @@ function bossChasing(){
 function updateGiant(b, dt, d){
   b.cd -= dt;
   if (b.state === 'hunt'){
-    moveAlong(b, pField, 1.9, dt); closeIn(b, dt, d, 1.9);
+    moveAlong(b, pField, 1.6, dt); closeIn(b, dt, d, 1.6);
     b.stepT -= dt;
     if (b.stepT <= 0){ b.stepT = 0.75; if (d < 32){ const k = Math.pow(1 - d/32, 1.2); audio.entStep(0.08 + 0.5*k, panOf(b.x, b.z)); shake = Math.max(shake, 0.45*k); } }
     const dx = player.x - b.x, dz = player.z - b.z;
     if (b.cd <= 0 && d > 3.5 && d < 24 && (Math.abs(dx) < 1.0 || Math.abs(dz) < 1.0) && canSee(b.x, b.z, player.x, player.z, 24)){
-      b.state = 'roar'; b.t2 = 1.0; b.dir = Math.abs(dx) < 1.0 ? [0, Math.sign(dz)] : [Math.sign(dx), 0];
+      b.state = 'roar'; b.t2 = 1.35; b.dir = Math.abs(dx) < 1.0 ? [0, Math.sign(dz)] : [Math.sign(dx), 0];
       audio.roar(clamp(1 - d/30, 0.35, 1), panOf(b.x, b.z)); shake = Math.max(shake, 0.8); showMsg('덩치가 포효한다 — 옆길로 피해!', 2);
     }
   } else if (b.state === 'roar'){
     b.moving = 0; b.h = Math.atan2(b.dir[0], b.dir[1]); b.t2 -= dt;
     if (b.t2 <= 0) b.state = 'charge';
   } else if (b.state === 'charge'){
-    const sp = 9*dt, nx = b.x + b.dir[0]*sp, nz = b.z + b.dir[1]*sp;
+    const sp = 7.5*dt, nx = b.x + b.dir[0]*sp, nz = b.z + b.dir[1]*sp;
     if (solidAt(nx + b.dir[0]*0.9, nz + b.dir[1]*0.9)){
-      b.state = 'stun'; b.t2 = 2.6; b.moving = 0;
+      b.state = 'stun'; b.t2 = 3.4; b.moving = 0;
       audio.slam(clamp(1 - d/30, 0.25, 1), panOf(b.x, b.z)); shake = Math.max(shake, 1.3*clamp(1 - d/20, 0, 1)); blackout = 0.4;
       if (d < 18) showMsg('벽에 부딪혀 비틀거린다 — 지금이다!', 2);
     } else {
@@ -691,11 +682,11 @@ function updateShade(b, dt, d){
   if (torchHit){
     b.burn += dt; b.moving = 0; b.h = Math.atan2(player.x - b.x, player.z - b.z); b.tiltTarget = Math.sin(b.t*40)*0.8;
     if (!b.shriek){ b.shriek = true; audio.screech(panOf(b.x, b.z), 1); glitchT = Math.max(glitchT, 0.25); }
-    if (b.burn > 1.1){ b.state = 'hide'; b.t2 = 5 + Math.random()*2; b.shriek = false; b.x = b.z = -999; blackout = 0.25; showMsg('그림자가 빛에 타서 물러났다', 2); }
+    if (b.burn > 0.7){ b.state = 'hide'; b.t2 = 5 + Math.random()*2; b.shriek = false; b.x = b.z = -999; blackout = 0.25; showMsg('그림자가 빛에 타서 물러났다', 2); }
     return;
   }
   b.shriek = false; b.burn = Math.max(0, b.burn - dt*0.5);
-  moveAlong(b, pField, lamp ? 1.2 : 3.4, dt); closeIn(b, dt, d, lamp ? 1.2 : 3.4);
+  moveAlong(b, pField, lamp ? 1.0 : 2.7, dt); closeIn(b, dt, d, lamp ? 1.0 : 2.7);
   if (d < 0.9) caught(b, 'shade');
 }
 
@@ -704,7 +695,7 @@ function updateHound(b, dt, d){
   b.think -= dt;
   if (b.think <= 0){
     b.think = 0.2;
-    const heard = d < noiseRadius()*1.6, light = player.torch && d < 20 && canSee(b.x, b.z, player.x, player.z, 20);
+    const heard = d < noiseRadius()*1.2, light = player.torch && d < 20 && canSee(b.x, b.z, player.x, player.z, 20);
     if (heard || light){
       if (b.state !== 'hunt'){ audio.howl(panOf(b.x, b.z), clamp(1 - d/30, 0.3, 1)); glitchT = Math.max(glitchT, 0.2); showMsg(light && !heard ? '빛을 봤다 — 손전등을 꺼!' : '들켰다 — 웅크려!', 1.8); }
       b.state = 'hunt'; setGoal(b, cellOf(player.x, player.z));
@@ -715,9 +706,9 @@ function updateHound(b, dt, d){
     b.moving = 0; b.sniffT -= dt;
     if (b.sniffT <= 0){ b.state = 'wander'; setGoal(b, randomOpen()); }
   } else {
-    const arrived = moveAlong(b, b.field, b.state === 'hunt' ? 6.2 : 1.5, dt);
+    const arrived = moveAlong(b, b.field, b.state === 'hunt' ? 5.2 : 1.4, dt);
     if (arrived){ if (b.state === 'hunt'){ b.state = 'sniff'; b.sniffT = 3.5; } else setGoal(b, randomOpen()); }
-    if (b.state === 'hunt') closeIn(b, dt, d, 6.2);
+    if (b.state === 'hunt') closeIn(b, dt, d, 5.2);
   }
   b.clickT -= dt;
   if (b.clickT <= 0){ b.clickT = b.state === 'hunt' ? 0.28 : b.state === 'sniff' ? 0.45 : 1.0; if (d < 28) audio.growl(0.45*Math.pow(1 - d/28, 1.4), panOf(b.x, b.z)); }
@@ -736,7 +727,7 @@ function updateStatue(b, dt, d){
   } else {
     b.wasSeen = false;
     const x0 = b.x, z0 = b.z;
-    moveAlong(b, pField, 4.4, dt); closeIn(b, dt, d, 4.4);
+    moveAlong(b, pField, 3.2, dt); closeIn(b, dt, d, 3.2);
     const st = Math.hypot(b.x - x0, b.z - z0); b.moved += st;
     if (st > 0){ b.frozen = Math.random()*10; b.tilt = (Math.random() - 0.5)*1.2; }
     b.stepT -= dt; if (b.stepT <= 0){ b.stepT = 0.35; if (d < 18 && st > 0) audio.scrape(0.3*(1 - d/18), panOf(b.x, b.z)); }
@@ -801,37 +792,165 @@ function drawBoss(){
 // ===================== 맵 생성 =====================
 let W, H, grid, lightL, lamps, meshes = {}, doorInfo, items = [], ents = [];
 const isSolid = (cx, cz) => cx < 0 || cz < 0 || cx >= W || cz >= H || grid[cz*W + cx] === 1;
-const solidAt = (x, z) => isSolid(Math.floor(x / CELL), Math.floor(z / CELL));
-const cellOf = (x, z) => Math.floor(z / CELL) * W + Math.floor(x / CELL);
-const cx_ = i => (i % W + 0.5) * CELL, cz_ = i => ((i / W | 0) + 0.5) * CELL;
+const solidAt = (x, z) => isSolid(Math.floor(x / CELL) - OX, Math.floor(z / CELL) - OZ);
+const cellOf = (x, z) => (Math.floor(z / CELL) - OZ) * W + Math.floor(x / CELL) - OX;
+const cx_ = i => (i % W + OX + 0.5) * CELL, cz_ = i => ((i / W | 0) + OZ + 0.5) * CELL;
 
 function genGrid(cfg){
-  W = H = cfg.size;
-  grid = new Uint8Array(W*H).fill(1);
-  const st = [[1, 1]]; grid[W + 1] = 0;
+  W = H = WIN;
+  grid = new Uint8Array(W*H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) grid[y*W + x] = solidG(x + OX, y + OZ);
+}
+// ===================== 끝없는 지도 =====================
+// 세상은 8칸짜리 조각(청크)으로 끝없이 이어진다. 같은 자리는 언제 가도 같은 모양이다.
+// 화면에 쓰는 건 플레이어 둘레 WIN×WIN 칸뿐이고, 멀어지면 그 창을 옮겨 다시 짓는다.
+const CH = 8, WIN = 52;
+let OX = 0, OZ = 0, worldSeed = 1, chunkCache = new Map(), leashT = 0;
+function hash3(a, b, c){
+  let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+function chunkData(cx, cz){
+  const key = cx + ',' + cz; let g = chunkCache.get(key); if (g) return g;
+  if (chunkCache.size > 3000) chunkCache.clear();
+  g = new Uint8Array(CH*CH).fill(1);
+  const r = mulberry((Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663) ^ worldSeed) | 0);
+  for (let nz = 0; nz < 4; nz++) for (let nx = 0; nx < 4; nx++) g[(1 + nz*2)*CH + 1 + nx*2] = 0;
+  // 조각 안은 미로로 다 이어져 있다
+  const seen = new Uint8Array(16), st = [[r()*4 | 0, r()*4 | 0]]; seen[st[0][1]*4 + st[0][0]] = 1;
   while (st.length){
-    const [x, y] = st[st.length - 1];
-    const dirs = [[2,0],[-2,0],[0,2],[0,-2]].sort(() => rng() - 0.5);
-    let moved = false;
-    for (const [dx, dy] of dirs){
-      const nx = x + dx, ny = y + dy;
-      if (nx > 0 && ny > 0 && nx < W-1 && ny < H-1 && grid[ny*W + nx]){ grid[(y + dy/2)*W + x + dx/2] = 0; grid[ny*W + nx] = 0; st.push([nx, ny]); moved = true; break; }
+    const [x, z] = st[st.length - 1]; let moved = false;
+    for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]].sort(() => r() - 0.5)){
+      const nx = x + dx, nz = z + dz;
+      if (nx < 0 || nz < 0 || nx > 3 || nz > 3 || seen[nz*4 + nx]) continue;
+      seen[nz*4 + nx] = 1; g[(1 + z*2 + dz)*CH + 1 + x*2 + dx] = 0; st.push([nx, nz]); moved = true; break;
     }
     if (!moved) st.pop();
   }
-  for (let y = 1; y < H-1; y++) for (let x = 1; x < W-1; x++)
-    if (grid[y*W+x] && ((x % 2) ^ (y % 2)) && rng() < cfg.loop) grid[y*W+x] = 0;
-  // 기둥이 선 넓은 방들
-  for (let k = 0; k < cfg.rooms; k++){
-    const rw = 5 + (rng()*5 | 0), rh = 5 + (rng()*5 | 0);
-    const rx = 1 + (rng()*(W - rw - 2) | 0), ry = 1 + (rng()*(H - rh - 2) | 0);
-    for (let y = ry; y < ry + rh; y++) for (let x = rx; x < rx + rw; x++) grid[y*W+x] = 0;
-    for (let y = ry + 1; y < ry + rh - 1; y++) for (let x = rx + 1; x < rx + rw - 1; x++)
-      if ((x - rx) % 3 === 2 && (y - ry) % 3 === 2 && rng() < 0.7) grid[y*W+x] = 1;
+  // 고리 길을 더 뚫어 덜 막히게
+  for (let lz = 1; lz < CH; lz++) for (let lx = 1; lx < CH; lx++)
+    if (((lx % 2) ^ (lz % 2)) && g[lz*CH + lx] && r() < cfg.loop + 0.12) g[lz*CH + lx] = 0;
+  // 서쪽·북쪽 경계: 옆 조각으로 가는 문이 적어도 둘
+  for (const side of [0, 1]){
+    let n = 0;
+    for (let k = 0; k < 4; k++) if (r() < 0.6){ g[side ? 1 + k*2 : (1 + k*2)*CH] = 0; n++; }
+    while (n < 2){ const k = r()*4 | 0, i = side ? 1 + k*2 : (1 + k*2)*CH; if (g[i]){ g[i] = 0; n++; } }
   }
-  for (let i = 0; i < W; i++){ grid[i] = 1; grid[(H-1)*W + i] = 1; grid[i*W] = 1; grid[i*W + W-1] = 1; }
-  grid[W + 1] = 0;
+  // 기둥이 선 넓은 방
+  if (r() < 0.5){
+    const ax = 1 + (r()*2 | 0)*2, az = 1 + (r()*2 | 0)*2;
+    for (let lz = az; lz <= az + 4; lz++) for (let lx = ax; lx <= ax + 4; lx++) g[lz*CH + lx] = (lx % 2 === 0 && lz % 2 === 0 && r() < 0.6) ? 1 : 0;
+  }
+  chunkCache.set(key, g);
+  return g;
 }
+function solidG(gx, gz){ const cx = Math.floor(gx/CH), cz = Math.floor(gz/CH); return chunkData(cx, cz)[(gz - cz*CH)*CH + gx - cx*CH]; }
+const inWin = (x, z) => { const gx = Math.floor(x/CELL) - OX, gz = Math.floor(z/CELL) - OZ; return gx >= 1 && gz >= 1 && gx < W - 1 && gz < H - 1; };
+
+// 벽에 붙이는 물건(종이·퓨즈)의 자리
+function wallSpot(c, hw, hh, yc, offR, rotR, out){
+  const x = c % W, y = c / W | 0;
+  const walls = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dy]) => isSolid(x+dx, y+dy));
+  if (!walls.length) return null;
+  const [dx, dy] = walls[rng()*walls.length | 0], nx = -dx, nz = -dy, tx = -nz, tz = nx;
+  const fx = cx_(c) + dx*CELL/2 + nx*0.015, fz = cz_(c) + dy*CELL/2 + nz*0.015;
+  const px = cx_(c) + dx*CELL/2 + nx*out, pz = cz_(c) + dy*CELL/2 + nz*out;
+  const off = (rng() - 0.5)*offR, rot = (rng() - 0.5)*rotR, cr = Math.cos(rot), sr = Math.sin(rot);
+  const P = [[-hw,-hh,1,0],[hw,-hh,0,0],[hw,hh,0,1],[-hw,hh,1,1]].map(([a, b, u, v]) => {
+    const ra = a*cr - b*sr, rb = a*sr + b*cr;
+    return [fx + tx*(off + ra), yc + rb, fz + tz*(off + ra), u, v];
+  });
+  return {x: px + tx*off, z: pz + tz*off, P, n: [nx, 0, nz], c};
+}
+function pickWallCell(d, minD, maxD, others, sep){
+  for (let t = 0; t < 4000; t++){
+    const relax = t > 2500, c = rng()*W*H | 0;
+    if (grid[c] || d[c] < (relax ? 2 : minD) || d[c] > (relax ? maxD*2 : maxD)) continue;
+    const x = c % W, y = c / W | 0;
+    if (!(isSolid(x+1, y) || isSolid(x-1, y) || isSolid(x, y+1) || isSolid(x, y-1))) continue;
+    if (others.some(o => Math.hypot(cx_(c) - o.x, cz_(c) - o.z) < (relax ? 4 : sep))) continue;
+    return c;
+  }
+  return cellOf(player.x, player.z);
+}
+function placeDoor(d, minD, maxD){
+  const c = pickWallCell(d, minD, maxD, [], 0);
+  const fx0 = c % W, fy0 = c / W | 0;
+  const [dx, dy] = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dy]) => isSolid(fx0+dx, fy0+dy))[0] || [1, 0];
+  doorInfo = {cell: c, fx: cx_(c) + dx*CELL/2, fz: cz_(c) + dy*CELL/2, nx: -dx, nz: -dy};
+  doorInfo.ix = doorInfo.fx + doorInfo.nx*0.9; doorInfo.iz = doorInfo.fz + doorInfo.nz*0.9;
+  buildDoorMesh();
+}
+function buildDoorMesh(){
+  freeMesh(meshes.door);
+  const db = new Builder(), d = doorInfo, hw = 0.75, hh = 2.5, px = -d.nz, pz = d.nx;
+  const fx = d.fx + d.nx*0.02, fz = d.fz + d.nz*0.02;
+  db.quad([[fx - px*hw, 0, fz - pz*hw],[fx + px*hw, 0, fz + pz*hw],[fx + px*hw, hh, fz + pz*hw],[fx - px*hw, hh, fz - pz*hw]], [[1,0],[0,0],[0,1],[1,1]], [d.nx,0,d.nz]);
+  meshes.door = makeMesh(db.v, db.i);
+}
+function buildDecals(){
+  for (const m of decalMeshes) freeMesh(m);
+  const bs = SCRAWL.map(() => new Builder()); decalPos = [];
+  for (let y = 1; y < H-1; y++) for (let x = 1; x < W-1; x++){
+    if (grid[y*W+x]) continue;
+    const gx = x + OX, gz = y + OZ;
+    if (hash3(gx, gz, worldSeed + 21) > 0.022 + stageIdx*0.006) continue;
+    const walls = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dy]) => isSolid(x+dx, y+dy)); if (!walls.length) continue;
+    const h1 = hash3(gx, gz, worldSeed + 22), h2 = hash3(gx, gz, worldSeed + 23);
+    const [dx, dy] = walls[h1*walls.length | 0], nx = -dx, nz = -dy, tx = -nz, tz = nx, c = y*W + x;
+    const fx = cx_(c) + dx*CELL/2 + nx*0.012, fz = cz_(c) + dy*CELL/2 + nz*0.012, yc = 1.1 + h2*0.9, hw = 0.85, hh = 0.42, off = (h2 - 0.5)*0.6;
+    decalPos.push([fx + nx*2.2 + tx*off, fz + nz*2.2 + tz*off, Math.atan2(nx, nz)]);
+    bs[hash3(gx, gz, worldSeed + 24)*SCRAWL.length | 0].quad([[fx + tx*(off - hw), yc - hh, fz + tz*(off - hw)], [fx + tx*(off + hw), yc - hh, fz + tz*(off + hw)], [fx + tx*(off + hw), yc + hh, fz + tz*(off + hw)], [fx + tx*(off - hw), yc + hh, fz + tz*(off - hw)]], [[1,0],[0,0],[0,1],[1,1]], [nx, 0, nz]);
+  }
+  decalMeshes = bs.map(b => b.v.length ? makeMesh(b.v, b.i) : null);
+}
+// 플레이어가 창 가운데서 멀어지면 창을 옮겨 다시 짓는다
+function recentre(force){
+  const pgx = Math.floor(player.x/CELL), pgz = Math.floor(player.z/CELL);
+  if (!force && Math.abs(pgx - (OX + W/2)) <= 9 && Math.abs(pgz - (OZ + H/2)) <= 9) return false;
+  OX = pgx - (WIN >> 1); OZ = pgz - (WIN >> 1);
+  genGrid(cfg); bakeLight(cfg); buildMeshes(); buildDecals();
+  pField = null; pfT = 0;
+  for (const o of [...ents, ...crawlers, ...(boss ? [boss] : [])]){ o.field = null; o.goal = -1; if ('lastKnown' in o) o.lastKnown = -1; }
+  if (doorInfo) doorInfo.cell = inWin(doorInfo.ix, doorInfo.iz) ? cellOf(doorInfo.ix, doorInfo.iz) : -1;
+  leash(true);
+  return true;
+}
+// 멀리 떨어진 것들은 플레이어 근처로 다시 데려온다 (끝없는 지도에서 길을 잃지 않게)
+function leash(){
+  const d = pField || bfs(cellOf(player.x, player.z)), far = (o, lim) => !inWin(o.x, o.z) || Math.hypot(o.x - player.x, o.z - player.z) > lim;
+  for (const e of ents) if (far(e, 70)){ const c = farCell(d, 14); e.x = cx_(c); e.z = cz_(c); e.state = 'wander'; e.field = null; e.goal = -1; }
+  for (const c0 of crawlers) if (far(c0, 70)){ const c = farCell(d, 12); c0.x = cx_(c); c0.z = cz_(c); c0.state = 'wander'; c0.field = null; c0.goal = -1; }
+  for (const w of watchers) if (far(w, 60)){ const c = farCell(d, 9); w.x = cx_(c); w.z = cz_(c); }
+  if (boss && boss.state !== 'hide' && far(boss, 60)){ const c = farCell(d, 12); boss.x = cx_(c); boss.z = cz_(c); boss.field = null; boss.goal = -1; }
+  if (smiler && far(smiler, 40)) smiler = null;
+  for (const it of items) if (!it.taken && far(it, 60)){
+    const s = wallSpot(pickWallCell(d, 6, 16, items.filter(o => o !== it && !o.taken), 10), 0.19, 0.24, 1.25 + rng()*0.4, 1.4, 0.5, 0.7);
+    if (s) Object.assign(it, s);
+  }
+  for (const f of fuses) if (!f.on && far(f, 55)){
+    const s = wallSpot(pickWallCell(d, 4, 12, fuses.filter(o => o !== f && !o.on), 8), 0.28, 0.42, 1.35, 0, 0, 0.75);
+    if (s) Object.assign(f, s);
+  }
+  if (doorInfo && far({x: doorInfo.ix, z: doorInfo.iz}, 60)) placeDoor(d, 10, 18);
+}
+
+// 위쪽 화살표: 가장 가까운 목표(종이 → 퓨즈 → 출구) 쪽을 가리킨다
+function updateCompass(){
+  let tgt = null, label = '', best = 1e9;
+  if (exitOpen()){ tgt = {x: doorInfo.ix, z: doorInfo.iz}; label = '🚪 EXIT'; }
+  else if (bossPhase){ for (const f of fuses) if (!f.on){ const d = Math.hypot(f.x - player.x, f.z - player.z); if (d < best){ best = d; tgt = f; } } label = '⚡ 퓨즈'; }
+  else { for (const it of items) if (!it.taken){ const d = Math.hypot(it.x - player.x, it.z - player.z); if (d < best){ best = d; tgt = it; } } label = '📄 종이'; }
+  const el = $('compass');
+  if (!tgt || state !== 'playing'){ el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const dx = tgt.x - player.x, dz = tgt.z - player.z;
+  let rel = Math.atan2(dx, dz) - Math.atan2(-Math.sin(player.yaw), -Math.cos(player.yaw)); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+  $('cArrow').style.transform = 'rotate(' + (-rel).toFixed(3) + 'rad)';
+  $('cText').textContent = label + ' ' + Math.round(Math.hypot(dx, dz)) + 'm';
+}
+
 function bfs(start, maxD){
   const d = new Int16Array(W*H).fill(-1), q = new Int32Array(W*H);
   let h = 0, t = 0; d[start] = 0; q[t++] = start;
@@ -849,9 +968,10 @@ function bakeLight(cfg){
   lamps = [];
   const L = new Float32Array(W*H).fill(0.045);
   for (let y = 1; y < H-1; y++) for (let x = 1; x < W-1; x++){
-    if (grid[y*W+x] || x % 3 !== 1 || y % 3 !== 1) continue;
-    const alive = rng() < cfg.lampAlive;
-    lamps.push({c: y*W+x, alive, flick: alive && rng() < 0.12});
+    const gx = x + OX, gz = y + OZ;
+    if (grid[y*W+x] || ((gx % 3) + 3) % 3 !== 1 || ((gz % 3) + 3) % 3 !== 1) continue;
+    const alive = hash3(gx, gz, worldSeed + 11) < cfg.lampAlive;
+    lamps.push({c: y*W+x, alive, flick: alive && hash3(gx, gz, worldSeed + 12) < 0.12});
   }
   for (const lp of lamps){
     if (!lp.alive) continue;
@@ -876,14 +996,14 @@ function bakeLight(cfg){
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.activeTexture(gl.TEXTURE0);
-  gl.uniform2f(U.uMapSize, W, H);
+  gl.uniform2f(U.uMapSize, W, H); gl.uniform2f(U.uOrigin, OX, OZ);
 }
 function buildMeshes(){
   for (const k in meshes) freeMesh(meshes[k]);
   const wall = new Builder(), floor = new Builder(), ceil = new Builder(), lampA = new Builder(), lampD = new Builder();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
     if (grid[y*W+x]) continue;
-    const x0 = x*CELL, x1 = x0 + CELL, z0 = y*CELL, z1 = z0 + CELL;
+    const x0 = (x + OX)*CELL, x1 = x0 + CELL, z0 = (y + OZ)*CELL, z1 = z0 + CELL;
     floor.quad([[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1]], [[x0/CELL,z0/CELL],[x1/CELL,z0/CELL],[x1/CELL,z1/CELL],[x0/CELL,z1/CELL]], [0,1,0]);
     ceil.quad([[x0,WALL_H,z0],[x1,WALL_H,z0],[x1,WALL_H,z1],[x0,WALL_H,z1]], [[x0/CELL,z0/CELL],[x1/CELL,z0/CELL],[x1/CELL,z1/CELL],[x0/CELL,z1/CELL]], [0,-1,0]);
     // 옆이 벽이면 벽면
@@ -898,12 +1018,7 @@ function buildMeshes(){
   }
   meshes = {wall: makeMesh(wall.v, wall.i), floor: makeMesh(floor.v, floor.i), ceil: makeMesh(ceil.v, ceil.i),
             lampA: makeMesh(lampA.v, lampA.i), lampD: makeMesh(lampD.v, lampD.i)};
-  // 문
-  const db = new Builder(), d = doorInfo, hw = 0.75, hh = 2.5;
-  const px = -d.nz, pz = d.nx; // 벽을 따라가는 방향
-  const fx = d.fx + d.nx*0.02, fz = d.fz + d.nz*0.02;
-  db.quad([[fx - px*hw, 0, fz - pz*hw],[fx + px*hw, 0, fz + pz*hw],[fx + px*hw, hh, fz + pz*hw],[fx - px*hw, hh, fz - pz*hw]], [[1,0],[0,0],[0,1],[1,1]], [d.nx,0,d.nz]);
-  meshes.door = makeMesh(db.v, db.i);
+  if (doorInfo) buildDoorMesh();
 }
 
 // ===================== 게임 상태 =====================
@@ -915,53 +1030,30 @@ let stageIdx = 0, cfg = STAGES[0], state = 'title', got = 0, stageTime = 0, tota
 let flicker = 1, blackout = 0, shake = 0, catcher = null, caughtT = 0, msgT = 0;
 
 function placeThings(){
-  const start = W + 1;
-  player.x = cx_(start); player.z = cz_(start); player.yaw = -Math.PI*0.75; player.pitch = 0; player.stamina = 1;
+  player.x = 1.5*CELL; player.z = 1.5*CELL; player.yaw = -Math.PI*0.75; player.pitch = 0; player.stamina = 1;
   // 시작할 때 가장 길게 트인 쪽을 바라본다
   let best = 0;
   for (let a = 0; a < Math.PI*2; a += Math.PI/2){ let d = 0; while (d < 60 && !solidAt(player.x - Math.sin(a)*d, player.z - Math.cos(a)*d)) d += 0.25; if (d > best){ best = d; player.yaw = a; } }
-  const dist = bfs(start);
+  const start = cellOf(player.x, player.z), dist = bfs(start);
   const open = []; for (let i = 0; i < W*H; i++) if (dist[i] > 0) open.push(i);
-  // 출구: 가장 먼 곳의 벽면
-  let far = start; for (const i of open) if (dist[i] > dist[far]) far = i;
-  const fx = far % W, fy = far / W | 0;
-  const cand = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dy]) => isSolid(fx+dx, fy+dy));
-  const [dx, dy] = cand[0] || [1, 0];
-  doorInfo = {cell: far, fx: cx_(far) + dx*CELL/2, fz: cz_(far) + dy*CELL/2, nx: -dx, nz: -dy};
-  doorInfo.ix = doorInfo.fx + doorInfo.nx*0.9; doorInfo.iz = doorInfo.fz + doorInfo.nz*0.9;
-  // 종이 조각: 벽에 붙어 있고, 서로 떨어지게
+  placeDoor(dist, 14, 22);
+  // 종이 조각: 벽에 붙어 있고, 서로 떨어지게 (끝없는 지도라 너무 멀리 두지 않는다)
   items = [];
   const order = NOTES.map((_, i) => i).sort(() => rng() - 0.5);
-  let tries = 0;
-  while (items.length < cfg.items && tries++ < 8000){
-    const c = open[rng()*open.length | 0];
-    const minSep = tries < 4000 ? W*CELL*0.22 : 4;
-    if (dist[c] < (tries < 6000 ? 7 : 3) || c === far) continue;
-    const x = c % W, y = c / W | 0;
-    const walls = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dy]) => isSolid(x+dx, y+dy));
-    if (!walls.length) continue;
-    const [dx, dy] = walls[rng()*walls.length | 0];
-    const nx = -dx, nz = -dy, fx = cx_(c) + dx*CELL/2 + nx*0.015, fz = cz_(c) + dy*CELL/2 + nz*0.015;
-    const px = cx_(c) + dx*CELL/2 + nx*0.7, pz = cz_(c) + dy*CELL/2 + nz*0.7;
-    if (items.some(it => Math.hypot(px - it.x, pz - it.z) < minSep)) continue;
-    const tx = -nz, tz = nx, off = (rng() - 0.5)*1.4, yc = 1.25 + rng()*0.4, rot = (rng() - 0.5)*0.5, hw = 0.19, hh = 0.24;
-    const cr = Math.cos(rot), sr = Math.sin(rot);
-    const P = [[-hw,-hh,1,0],[hw,-hh,0,0],[hw,hh,0,1],[-hw,hh,1,1]].map(([a, b, u, v]) => {
-      const ra = a*cr - b*sr, rb = a*sr + b*cr;
-      return [fx + tx*(off + ra), yc + rb, fz + tz*(off + ra), u, v];
-    });
-    items.push({x: px + tx*off, z: pz + tz*off, P, n: [nx, 0, nz], note: order[items.length % order.length], taken: false, ping: rng()*3});
+  for (let k = 0; k < cfg.items; k++){
+    const sp = wallSpot(pickWallCell(dist, 5, 16, items, 14), 0.19, 0.24, 1.25 + rng()*0.4, 1.4, 0.5, 0.7);
+    if (sp) items.push(Object.assign(sp, {note: order[k % order.length], taken: false, ping: rng()*3}));
   }
   // 그것: 멀리서 시작
   ents = [];
   for (let k = 0; k < cfg.ents; k++){
-    let c, t = 0; do { c = open[rng()*open.length | 0]; } while ((dist[c] < 18 + k*4 || ents.some(e => cellOf(e.x, e.z) === c)) && t++ < 3000);
+    let c, t = 0; do { c = open[rng()*open.length | 0]; } while ((dist[c] < 16 + k*4 || ents.some(e => cellOf(e.x, e.z) === c)) && t++ < 3000);
     ents.push({x: cx_(c), z: cz_(c), h: 0, ph: 0, tilt: 0, twitchT: 2, moving: 0, state: 'wander', goal: -1, field: null, fieldT: 0, think: 0, unseen: 0, stareT: 0, lastKnown: -1, stepT: 0, seen: false, sawOnce: false});
   }
 }
 function farCell(dist, minD){
   const open = []; for (let i = 0; i < W*H; i++) if (dist[i] >= minD) open.push(i);
-  if (!open.length){ let b = W + 1; for (let i = 0; i < W*H; i++) if (dist[i] > dist[b]) b = i; return b; }
+  if (!open.length){ let b = Math.max(0, cellOf(player.x, player.z)); for (let i = 0; i < W*H; i++) if (dist[i] > dist[b]) b = i; return b; }
   return open[rng()*open.length | 0];
 }
 function placeExtras(){
@@ -971,26 +1063,13 @@ function placeExtras(){
   watchers = [];
   for (let k = 0; k < cfg.watchers; k++){ const c = farCell(dist, 9); watchers.push({x: cx_(c), z: cz_(c), h: rng()*6.28, ph: 0, tilt: 0.3, twitchT: 1, state: 'stare', moveT: 2}); }
   smiler = null; smilerT = 25 + Math.random()*20; scareT = 30 + Math.random()*20; ambush = null; runner = null;
-  // 벽의 피 글씨
-  for (const m of decalMeshes) freeMesh(m);
-  const bs = SCRAWL.map(() => new Builder()); decalPos = [];
-  let n = 0, tries = 0;
-  while (n < 10 + stageIdx*4 && tries++ < 4000){
-    const c = rng()*W*H | 0; if (grid[c]) continue;
-    const x = c % W, y = c / W | 0;
-    const walls = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dy]) => isSolid(x+dx, y+dy)); if (!walls.length) continue;
-    const [dx, dy] = walls[rng()*walls.length | 0], nx = -dx, nz = -dy, tx = -nz, tz = nx;
-    const fx = cx_(c) + dx*CELL/2 + nx*0.012, fz = cz_(c) + dy*CELL/2 + nz*0.012, yc = 1.1 + rng()*0.9, hw = 0.85, hh = 0.42, off = (rng() - 0.5)*0.6;
-    decalPos.push([fx + nx*2.2 + tx*off, fz + nz*2.2 + tz*off, Math.atan2(nx, nz)]);
-    bs[rng()*SCRAWL.length | 0].quad([[fx + tx*(off - hw), yc - hh, fz + tz*(off - hw)], [fx + tx*(off + hw), yc - hh, fz + tz*(off + hw)], [fx + tx*(off + hw), yc + hh, fz + tz*(off + hw)], [fx + tx*(off - hw), yc + hh, fz + tz*(off - hw)]], [[1,0],[0,0],[0,1],[1,1]], [nx, 0, nz]);
-    n++;
-  }
-  decalMeshes = bs.map(b => b.v.length ? makeMesh(b.v, b.i) : null);
+  buildDecals();
 }
 function respawn(){
   // 목숨 하나를 잃고 처음 자리에서 깨어난다. 괴물들은 멀리 흩어진다
-  const start = W + 1; player.x = cx_(start); player.z = cz_(start); player.pitch = 0; player.stamina = 1;
-  const dist = bfs(start);
+  // 끝없는 지도: 쓰러진 그 자리에서 깨어나고, 괴물들은 멀리 흩어진다
+  player.pitch = 0; player.stamina = 1;
+  const dist = bfs(cellOf(player.x, player.z));
   for (const e of ents){ const c = farCell(dist, 16); e.x = cx_(c); e.z = cz_(c); e.state = 'wander'; e.goal = -1; e.field = null; e.unseen = 0; }
   for (const c0 of crawlers){ const c = farCell(dist, 12); c0.x = cx_(c); c0.z = cz_(c); c0.state = 'wander'; c0.field = null; c0.goal = -1; }
   for (const w of watchers){ if (Math.hypot(w.x - player.x, w.z - player.z) < 12){ const c = farCell(dist, 9); w.x = cx_(c); w.z = cz_(c); } }
@@ -1003,13 +1082,16 @@ function startStage(i){
   stageIdx = i; cfg = STAGES[i]; got = 0; stageTime = 0; blackout = 0; shake = 0; catcher = null;
   phantom = null; peekT = 25 + Math.random()*20; lurk = null; lurkT = 20 + Math.random()*15; audio.silence(false); player.battery = 1; player.torch = false; noteT = 0; $('note').style.opacity = 0;
   rng = mulberry((Date.now() ^ (i * 7919)) & 0xffffffff);
+  worldSeed = (rng()*2147483647) | 0; chunkCache.clear(); doorInfo = null; boss = null; fuses = [];
+  OX = 1 - (WIN >> 1); OZ = 1 - (WIN >> 1);
   genGrid(cfg); bakeLight(cfg); placeThings(); buildMeshes(); placeExtras();
-  player.lives = 3; updateLives(); pickups = 0; faceDelay = 0; faceT = 0; resetBossUI();
+  player.lives = MAXL; updateLives(); pickups = 0; faceDelay = 0; faceT = 0; resetBossUI();
   document.title = 'BACKROOMS — ' + cfg.name;
   $('lvl').textContent = cfg.name; updateHUD();
   showMsg(cfg.name + ' · ' + cfg.sub + ' — 벽에 붙은 종이 조각 ' + cfg.items + '장을 찾아라. 다 모으면… 무언가 깨어난다', 4.5);
 }
-function updateLives(){ $('lives').textContent = '목숨 ' + '♥'.repeat(player.lives) + '♡'.repeat(Math.max(0, 3 - player.lives)); }
+const MAXL = 5;
+function updateLives(){ $('lives').textContent = '목숨 ' + '♥'.repeat(player.lives) + '♡'.repeat(Math.max(0, MAXL - player.lives)); }
 function updateHUD(){
   $('items').textContent = bossPhase ? '퓨즈 ' + fusesOn + ' / ' + FUSES + ' — 퓨즈 앞에 서 있으면 올라간다' : '종이 조각 ' + got + ' / ' + cfg.items;
   $('goal').textContent = exitOpen() ? '전원이 들어왔다 — 초록 EXIT 로 도망쳐라' : bossPhase ? '출구 전원이 꺼져 있다' : '출구는 잠겨 있다';
@@ -1309,7 +1391,7 @@ function update(dt){
   if (state === 'caught'){ updateCaught(dt); return; }
   if (state === 'faint'){
     faintT -= dt;
-    if (faintT <= 0){ state = 'playing'; $('faint').style.opacity = 0; showMsg('…여기는 처음 그 자리다', 2.5); }
+    if (faintT <= 0){ state = 'playing'; $('faint').style.opacity = 0; showMsg('…정신이 들었다. 그것은 멀어졌다', 2.5); }
     return;
   }
   // --- 플레이어 ---
@@ -1330,7 +1412,7 @@ function update(dt){
   if (player.exhausted && player.stamina > 0.35) player.exhausted = false;
   player.sprint = wantSprint && !player.exhausted;
   const spd = player.sprint ? 5.6 : player.crouch ? 1.8 : 3.0;
-  player.stamina = clamp(player.stamina + (player.sprint ? -0.17 : (mv ? 0.14 : 0.22)) * dt, 0, 1);
+  player.stamina = clamp(player.stamina + (player.sprint ? -0.12 : (mv ? 0.14 : 0.22)) * dt, 0, 1);
   player.eye += ((player.crouch ? 1.0 : EYE) - player.eye) * Math.min(1, dt*10);
   if (mv){
     const len = Math.hypot(fx, fz), s = Math.sin(player.yaw), c = Math.cos(player.yaw), amt = Math.min(1, len) / len;
@@ -1345,6 +1427,9 @@ function update(dt){
     }
   }
   player.moving = mv ? (player.crouch ? 3 : player.sprint ? 2 : 1) : 0;
+  recentre(false);
+  leashT -= dt; if (leashT <= 0){ leashT = 1; leash(); }
+  updateCompass();
   if (player.torch){ player.battery = Math.max(0, player.battery - dt/(boss && (boss.kind === 'statue' || boss.kind === 'shade') ? 230 : 140)); if (player.battery <= 0){ player.torch = false; showMsg('손전등 배터리가 다 됐다', 2.5); } }
   else player.battery = Math.min(1, player.battery + dt/260);
   $('torch').textContent = '손전등 [F] ' + (player.torch ? '켜짐' : '꺼짐') + ' · ' + Math.round(player.battery*100) + '%';
@@ -1409,7 +1494,7 @@ function update(dt){
   if (boss){
     updateBoss(dt); if (state !== 'playing') return;
     if (boss.state !== 'hide'){ nearest = Math.min(nearest, Math.hypot(boss.x - player.x, boss.z - player.z)); if (bossChasing()) chasing = true; }
-    if (boss.kind === 'statue'){ statueBlinkT -= dt; if (statueBlinkT <= 0){ statueBlinkT = 5 + Math.random()*5; blackout = 0.55 + Math.random()*0.35; audio.powerDown(); } }
+    if (boss.kind === 'statue'){ statueBlinkT -= dt; if (statueBlinkT <= 0){ statueBlinkT = 9 + Math.random()*5; blackout = 0.55 + Math.random()*0.35; audio.powerDown(); } }
   }
   for (const w of watchers) updateWatcher(w, dt);
   updateSmiler(dt); if (state !== 'playing') return;
@@ -1429,7 +1514,7 @@ function update(dt){
   audio.update(dt, flicker, nearest, chasing);
 }
 function setGoal(e, cell){ e.goal = cell; e.field = bfs(cell); e.fieldT = 0; }
-function randomOpen(){ for (let t = 0; t < 2000; t++){ const c = rng()*W*H | 0; if (!grid[c]) return c; } return W + 1; }
+function randomOpen(){ for (let t = 0; t < 2000; t++){ const c = rng()*W*H | 0; if (!grid[c]) return c; } return cellOf(player.x, player.z); }
 function updateEnt(e, dt){
   const pd = Math.hypot(player.x - e.x, player.z - e.z);
   e.think -= dt;
@@ -1591,7 +1676,7 @@ function updateCrawler(c, dt){
     c.moving = 0; c.sniffT -= dt;
     if (c.sniffT <= 0){ c.state = 'wander'; setGoal(c, randomOpen()); }
   } else {
-    const arrived = moveAlong(c, c.field, c.state === 'hunt' ? 4.4 : 1.1, dt);
+    const arrived = moveAlong(c, c.field, c.state === 'hunt' ? 3.6 : 1.1, dt);
     if (arrived){ if (c.state === 'hunt'){ c.state = 'sniff'; c.sniffT = 2.8; } else setGoal(c, randomOpen()); }
   }
   c.clickT -= dt;
@@ -1646,7 +1731,7 @@ function updateSmiler(dt){
     if (looking){
       if (!s.giggled){ s.giggled = true; audio.giggle(0.25, panOf(s.x, s.z)); }
       s.look += dt*(torchHit ? 3 : 1);
-      if (s.look > 1.6){ s.state = 'rush'; s.wind = 0.6; audio.smilerScream(); glitchT = 0.5; shake = 0.8; showMsg('눈을 돌려!', 1.5); }
+      if (s.look > 2.2){ s.state = 'rush'; s.wind = 0.6; audio.smilerScream(); glitchT = 0.5; shake = 0.8; showMsg('눈을 돌려!', 1.5); }
     } else s.look = Math.max(0, s.look - dt*0.5);
     if (s.t > 24 && !looking){ smiler = null; smilerT = 30 + Math.random()*30; }
     return;
@@ -1655,7 +1740,7 @@ function updateSmiler(dt){
   if (!inView(s.x, s.z, Math.cos(0.75)) || !los) s.away += dt; else s.away = 0;
   if (s.away > 0.35){ audio.giggle(0.35, panOf(s.x, s.z)); blackout = 0.25; smiler = null; smilerT = 35 + Math.random()*30; showMsg('…사라졌다', 1.5); return; }
   s.wind -= dt; if (s.wind > 0){ s.grow = 1 + (0.6 - s.wind)*0.5; return; } // 웃음이 찢어지듯 커진 뒤 달려든다
-  moveAlong(s, pField, 4.6, dt);
+  moveAlong(s, pField, 3.6, dt);
   if (d < 2.5){ const dx = player.x - s.x, dz = player.z - s.z, dl = Math.hypot(dx, dz) || 1; s.x += dx/dl*2*dt; s.z += dz/dl*2*dt; }
   if (d < 0.9) caught(s, 'smiler');
 }
@@ -1790,7 +1875,7 @@ function render(){
   draw(meshes.ceil, TEX.ceil, 0);
   draw(meshes.lampA, TEX.lamp, flicker > 0.5 ? 0.95 : 0.25);
   draw(meshes.lampD, TEX.lampDead, 0);
-  draw(meshes.door, exitOpen() ? TEX.doorOpen : TEX.doorLocked, exitOpen() ? 0.55 : 0);
+  if (meshes.door) draw(meshes.door, exitOpen() ? TEX.doorOpen : TEX.doorLocked, exitOpen() ? 0.55 : 0);
   for (const f of fuses){ pageDM.reset(); pageDM.quad(f.P, f.n); pageDM.draw(f.on ? TEX.fuseOn : TEX.fuseOff, 0.3, f.on ? 1 : 0, 0); }
   for (const it of items) if (!it.taken){ pageDM.reset(); pageDM.quad(it.P, it.n); pageDM.draw(TEX.pages[it.note], 0.12, 0, 0); }
   monBody.reset(); monGlow.reset();
