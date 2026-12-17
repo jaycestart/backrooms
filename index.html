@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>BACKROOMS</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#e8dca8;user-select:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
@@ -35,6 +37,24 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Malg
 #face{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4;background:#000 center/cover no-repeat}
 #faint{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#000;color:#b44;font-size:30px;letter-spacing:4px;opacity:0;pointer-events:none;transition:opacity .5s;z-index:4;text-align:center}
 #faint small{color:#a99d6b;font-size:16px;letter-spacing:1px;margin-top:12px}
+html,body{touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.screen{overflow-y:auto;padding:20px;box-sizing:border-box}
+#tui{position:fixed;inset:0;z-index:2;display:none;touch-action:none}
+body.touch #tui{display:block}
+body.touch .screen:not(.hidden) ~ #tui{display:none}
+body.touch #stam{bottom:18px}
+#joy{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:2px solid rgba(232,220,168,.35);background:rgba(0,0,0,.25);display:none;pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:rgba(232,220,168,.4)}
+#joyHint{position:absolute;left:9%;bottom:13%;width:120px;height:120px;border-radius:50%;border:2px dashed rgba(232,220,168,.22);pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(232,220,168,.45);text-align:center}
+.tb{position:absolute;border-radius:50%;border:2px solid rgba(232,220,168,.45);background:rgba(20,16,4,.45);color:#e8dca8;font-size:15px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;user-select:none;-webkit-user-select:none}
+.tb.on{background:rgba(226,207,114,.55);color:#1c1705}
+#tbRun{right:4%;bottom:9%;width:96px;height:96px;font-size:17px}
+#tbCrouch{right:calc(4% + 108px);bottom:6%;width:76px;height:76px}
+#tbTorch{right:calc(4% + 14px);bottom:calc(9% + 108px);width:70px;height:70px}
+#tbPause{right:16px;top:46px;width:46px;height:46px;border-radius:8px;font-size:18px}
+.pad-only,.touch-only{display:none}
+body.touch .touch-only,body.pad .pad-only{display:block}
+@media (max-height:760px){.screen h1{font-size:46px;letter-spacing:8px}.screen h2{font-size:18px;margin-bottom:14px}.screen p{font-size:13px;margin:3px 0}.screen .keys{margin:12px 0 14px}}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;color:#e8dca8;font-size:18px;z-index:9;padding:30px;text-align:center}
 </style>
 </head>
@@ -68,6 +88,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Malg
   <div class="keys">
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 &nbsp;·&nbsp; <b>마우스</b> 또는 <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 시점 &nbsp;·&nbsp; <kbd>Shift</kbd> 달리기 &nbsp;·&nbsp; <kbd>C</kbd> 웅크리기 &nbsp;·&nbsp; <kbd>F</kbd> 손전등 &nbsp;·&nbsp; <kbd>Esc</kbd> 일시정지<br>
     뛰면 발소리가 멀리 들린다. 멈추면 숨을 고를 수 있다. 헤드폰 권장.
+    <div class="touch-only" style="color:#e8dca8">📱 패드: 왼쪽 화면을 끌면 이동 · 오른쪽 화면을 밀면 시점 · 오른쪽 아래 버튼으로 달리기/웅크리기/손전등</div>
+    <div class="pad-only" style="color:#e8dca8">🎮 컨트롤러: 왼쪽 스틱 이동 · 오른쪽 스틱 시점 · RT 달리기 · LT 웅크리기 · Y 손전등 · Start 일시정지 · <b>A 로 시작</b></div>
   </div>
   <button class="btn" id="startBtn">들어가기</button>
 </div>
@@ -92,6 +114,14 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Malg
   <button class="btn" id="nextBtn">계속 (Enter)</button>
 </div>
 
+<div id="tui">
+  <div id="joyHint">왼쪽을 끌어서<br>이동</div>
+  <div id="joy"><i id="joyKnob"></i></div>
+  <div class="tb" id="tbRun">달리기</div>
+  <div class="tb" id="tbCrouch">웅크<br>리기</div>
+  <div class="tb" id="tbTorch">손전등</div>
+  <div class="tb" id="tbPause">❚❚</div>
+</div>
 <div id="err" class="hidden"></div>
 
 <script>
@@ -680,13 +710,16 @@ let noLock = false, dragging = false, lastMX = null, lastMY = null;
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyR' && state === 'over') retry();
-  if (e.code === 'KeyF' && state === 'playing' && !e.repeat){ player.torch = !player.torch && player.battery > 0.02; audio.click(); }
+  if (e.code === 'KeyF' && !e.repeat) toggleTorch();
   if (e.code === 'Enter' && state === 'clear') nextStage();
   if (e.code === 'Escape' && state === 'playing' && noLock) setPause(true);
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+// 터치·컨트롤러가 채우는 아날로그 입력 (키보드와 합쳐진다)
+const inp = { mx: 0, mz: 0, lx: 0, ly: 0, sprint: false, crouch: false, tCrouch: false };
+function toggleTorch(){ if (state !== 'playing') return; player.torch = !player.torch && player.battery > 0.02; audio.click(); }
 function look(dx, dy){ player.yaw -= dx * 0.0022; player.pitch = clamp(player.pitch - dy * 0.0022, -1.35, 1.35); }
 addEventListener('mousemove', e => {
   if (state !== 'playing') return;
@@ -704,6 +737,7 @@ addEventListener('mouseup', () => { dragging = false; });
 document.addEventListener('mouseleave', () => { lastMX = lastMY = null; });
 function noiseRadius(){ return player.moving === 2 ? 17 : player.moving === 1 ? 6 : 0; }
 function lockPointer(){
+  if (document.body.classList.contains('touch')) return;
   try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { noLock = true; }); } catch (e) { noLock = true; }
 }
 let hadLock = false;
@@ -713,6 +747,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 document.addEventListener('pointerlockerror', () => { noLock = true; });
 function setPause(p){
+  resetTouch();
   if (p){ state = 'paused'; $('pause').classList.remove('hidden'); audio.duck(true); }
   else { state = 'playing'; $('pause').classList.add('hidden'); audio.duck(false); lockPointer(); }
 }
@@ -720,6 +755,88 @@ $('startBtn').onclick = () => { audio.init(); $('title').classList.add('hidden')
 $('resumeBtn').onclick = () => setPause(false);
 $('retryBtn').onclick = () => retry();
 $('nextBtn').onclick = () => nextStage();
+// ---------- 터치 (태블릿·폰) ----------
+const tui = $('tui'), joy = $('joy'), joyKnob = $('joyKnob');
+let joyId = null, joyX = 0, joyY = 0, lookId = null, lookX = 0, lookY = 0;
+const btnTouch = {};
+// 컨트롤러로 시작해 소리가 막혔을 때, 아무 클릭·키로 소리를 깨운다
+addEventListener('pointerdown', () => { if (state !== 'title') audio.init(); });
+addEventListener('keydown', () => { if (state !== 'title') audio.init(); });
+function markTouch(){ if (!document.body.classList.contains('touch')){ document.body.classList.add('touch'); noLock = true; } }
+addEventListener('touchstart', markTouch, { passive: true, capture: true });
+function tbHit(t){ const el = document.elementFromPoint(t.clientX, t.clientY); return el && el.closest && el.closest('.tb'); }
+tui.addEventListener('touchstart', e => {
+  e.preventDefault(); audio.init();
+  for (const t of e.changedTouches){
+    const b = tbHit(t);
+    if (b){
+      btnTouch[t.identifier] = b.id;
+      if (b.id === 'tbRun'){ inp.sprint = true; b.classList.add('on'); }
+      else if (b.id === 'tbCrouch'){ inp.tCrouch = !inp.tCrouch; b.classList.toggle('on', inp.tCrouch); }
+      else if (b.id === 'tbTorch') toggleTorch();
+      else if (b.id === 'tbPause' && state === 'playing') setPause(true);
+      continue;
+    }
+    if (t.clientX < innerWidth*0.45 && joyId === null){
+      joyId = t.identifier; joyX = t.clientX; joyY = t.clientY;
+      joy.style.left = joyX + 'px'; joy.style.top = joyY + 'px'; joy.style.display = 'block'; joyKnob.style.transform = '';
+      $('joyHint').style.display = 'none';
+    } else if (lookId === null){ lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; }
+  }
+}, { passive: false });
+tui.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches){
+    if (t.identifier === joyId){
+      let dx = t.clientX - joyX, dy = t.clientY - joyY; const d = Math.hypot(dx, dy), R = 60;
+      if (d > R){ dx *= R/d; dy *= R/d; }
+      joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+      const m = Math.min(1, d/R), k = m < 0.15 ? 0 : (m - 0.15)/0.85 / (Math.hypot(dx, dy) || 1);
+      inp.mx = dx*k; inp.mz = -dy*k;
+    } else if (t.identifier === lookId){
+      if (state === 'playing') look((t.clientX - lookX)*2.3, (t.clientY - lookY)*2.3);
+      lookX = t.clientX; lookY = t.clientY;
+    }
+  }
+}, { passive: false });
+function touchEnd(e){
+  for (const t of e.changedTouches){
+    const b = btnTouch[t.identifier];
+    if (b){ delete btnTouch[t.identifier]; if (b === 'tbRun'){ inp.sprint = false; $('tbRun').classList.remove('on'); } continue; }
+    if (t.identifier === joyId){ joyId = null; inp.mx = inp.mz = 0; joy.style.display = 'none'; }
+    if (t.identifier === lookId) lookId = null;
+  }
+}
+tui.addEventListener('touchend', touchEnd); tui.addEventListener('touchcancel', touchEnd);
+function resetTouch(){ joyId = lookId = null; inp.mx = inp.mz = 0; inp.sprint = false; joy.style.display = 'none'; $('tbRun').classList.remove('on'); }
+
+// ---------- 게임패드 (엑스박스·플스 컨트롤러) ----------
+let padPrev = [], padOn = false;
+addEventListener('gamepadconnected', () => { padOn = true; document.body.classList.add('pad'); showMsg('🎮 컨트롤러 연결됨', 2); });
+addEventListener('gamepaddisconnected', () => { inp.lx = inp.ly = 0; if (!document.body.classList.contains('touch')){ inp.mx = inp.mz = 0; } inp.crouch = false; });
+function dz(v){ const a = Math.abs(v); return a < 0.18 ? 0 : Math.sign(v) * (a - 0.18)/0.82; }
+function pollPad(dt){
+  if (!padOn || !navigator.getGamepads) return;
+  const gp = [...navigator.getGamepads()].find(g => g && g.connected);
+  if (!gp) return;
+  const B = i => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
+  const now = gp.buttons.map((_, i) => B(i)), hit = i => now[i] && !padPrev[i];
+  const ax = gp.axes;
+  const mx = dz(ax[0] || 0) + (B(15) ? 1 : 0) - (B(14) ? 1 : 0), mz = -dz(ax[1] || 0) + (B(12) ? 1 : 0) - (B(13) ? 1 : 0);
+  if (joyId === null){ inp.mx = mx; inp.mz = mz; }
+  inp.lx = dz(ax[2] || 0); inp.ly = dz(ax[3] || 0);
+  inp.padSprint = B(7) || B(5) || B(10);
+  inp.crouch = B(6) || B(4);
+  if (hit(3)) toggleTorch();
+  if (hit(9)){ if (state === 'playing') setPause(true); else if (state === 'paused') setPause(false); }
+  if (hit(0) || hit(1) && state !== 'playing'){
+    if (state === 'title' || !$('title').classList.contains('hidden')){ $('startBtn').click(); setTimeout(() => { if (audio.suspended) showMsg('소리가 안 들리면 화면을 한 번 클릭하세요', 4); }, 400); }
+    else if (state === 'paused') setPause(false);
+    else if (state === 'over') retry();
+    else if (state === 'clear') nextStage();
+  }
+  padPrev = now;
+}
 function retry(){ $('over').classList.add('hidden'); $('red').style.opacity = 0; audio.duck(false); startStage(stageIdx); state = 'playing'; lockPointer(); }
 function nextStage(){
   $('clear').classList.add('hidden'); audio.duck(false);
@@ -774,6 +891,7 @@ const audio = (() => {
   return {
     init,
     get ready(){ return !!ctx; },
+    get suspended(){ return !ctx || ctx.state !== 'running'; },
     duck(on){ if (ctx) master.gain.setTargetAtTime(on ? 0.25 : 0.9, ctx.currentTime, 0.2); },
     step(vol){ noiseHit(vol, 520, 0.09, (Math.random()-0.5)*0.2); },
     entStep(vol, pan){ noiseHit(vol, 160, 0.16, pan); tone(48, 'sine', vol*0.8, 0.005, 0.15, pan); },
@@ -874,7 +992,8 @@ function update(dt){
     return;
   }
   // --- 플레이어 ---
-  let fx = 0, fz = 0;
+  let fx = inp.mx, fz = inp.mz;
+  if (inp.lx || inp.ly){ player.yaw -= inp.lx*2.8*dt; player.pitch = clamp(player.pitch - inp.ly*1.9*dt, -1.35, 1.35); }
   if (keys.KeyW) fz += 1;
   if (keys.KeyS) fz -= 1;
   if (keys.KeyD) fx += 1;
@@ -883,9 +1002,9 @@ function update(dt){
   if (keys.ArrowRight) player.yaw -= 2.2*dt;
   if (keys.ArrowUp) player.pitch = clamp(player.pitch + 1.6*dt, -1.35, 1.35);
   if (keys.ArrowDown) player.pitch = clamp(player.pitch - 1.6*dt, -1.35, 1.35);
-  const mv = Math.hypot(fx, fz) > 0;
-  player.crouch = !!keys.KeyC;
-  const wantSprint = (keys.ShiftLeft || keys.ShiftRight) && mv && fz >= 0 && !player.crouch;
+  const mv = Math.hypot(fx, fz) > 0.05;
+  player.crouch = !!keys.KeyC || inp.tCrouch || inp.crouch;
+  const wantSprint = (keys.ShiftLeft || keys.ShiftRight || inp.sprint || inp.padSprint) && mv && fz >= -0.2 && !player.crouch;
   if (player.stamina <= 0.01) player.exhausted = true;
   if (player.exhausted && player.stamina > 0.35) player.exhausted = false;
   player.sprint = wantSprint && !player.exhausted;
@@ -893,8 +1012,8 @@ function update(dt){
   player.stamina = clamp(player.stamina + (player.sprint ? -0.17 : (mv ? 0.14 : 0.22)) * dt, 0, 1);
   player.eye += ((player.crouch ? 1.0 : EYE) - player.eye) * Math.min(1, dt*10);
   if (mv){
-    const len = Math.hypot(fx, fz), s = Math.sin(player.yaw), c = Math.cos(player.yaw);
-    const wx = (fx*c - fz*s) / len, wz = (-fx*s - fz*c) / len;
+    const len = Math.hypot(fx, fz), s = Math.sin(player.yaw), c = Math.cos(player.yaw), amt = Math.min(1, len) / len;
+    const wx = (fx*c - fz*s) * amt, wz = (-fx*s - fz*c) * amt;
     tryMove(wx*spd*dt, wz*spd*dt);
     player.bob += dt * (player.sprint ? 12 : 8);
     player.stepT -= dt * spd;
@@ -1380,6 +1499,7 @@ function tick(dt){
 function frame(t){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0, (t - last)/1000)); last = t;
+  pollPad(dt);
   tick(dt);
 }
 requestAnimationFrame(frame);
@@ -1389,7 +1509,7 @@ $('face').style.backgroundImage = 'url(' + faceDataURL() + ')';
 window.__bk = {
   step(n, dt){ const f = dbgFreeze; dbgFreeze = false; for (let i = 0; i < (n || 1); i++) tick(dt || 1/60); dbgFreeze = f; },
   set freeze(v){ dbgFreeze = v; }, get decals(){ return decalPos; },
-  keys, player, get ents(){ return ents; }, get phantom(){ return phantom; }, get lurk(){ return lurk; }, set lurkT(v){ lurkT = v; }, set peekT(v){ peekT = v; }, get items(){ return items; }, get door(){ return doorInfo; },
+  keys, player, inp, get ents(){ return ents; }, get phantom(){ return phantom; }, get lurk(){ return lurk; }, set lurkT(v){ lurkT = v; }, set peekT(v){ peekT = v; }, get items(){ return items; }, get door(){ return doorInfo; },
   get crawlers(){ return crawlers; }, get watchers(){ return watchers; }, get smiler(){ return smiler; }, set smilerT(v){ smilerT = v; }, set scareT(v){ scareT = v; }, get ambush(){ return ambush; }, get runner(){ return runner; }, get faceT(){ return faceT; }, get lives(){ return player.lives; },
   get state(){ return state; }, get got(){ return got; }, get stage(){ return stageIdx; },
   cellOf, isSolid: (x, z) => solidAt(x, z), bfs, get W(){ return W; }, CELL,
