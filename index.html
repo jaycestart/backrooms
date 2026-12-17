@@ -55,6 +55,16 @@ body.touch #stam{bottom:18px}
 .pad-only,.touch-only{display:none}
 body.touch .touch-only,body.pad .pad-only{display:block}
 @media (max-height:760px){.screen h1{font-size:46px;letter-spacing:8px}.screen h2{font-size:18px;margin-bottom:14px}.screen p{font-size:13px;margin:3px 0}.screen .keys{margin:12px 0 14px}}
+#bossBar{position:fixed;left:50%;top:12px;transform:translateX(-50%);text-align:center;pointer-events:none;display:none;text-shadow:0 0 6px #000;z-index:1;max-width:60vw}
+#bossBar b{display:block;font-family:Georgia,serif;font-size:22px;letter-spacing:6px;color:#e33;font-weight:normal}
+#bossBar span{font-size:13px;color:#d9c48a}
+#bossIntro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .5s;z-index:4;background:radial-gradient(ellipse at center,rgba(70,0,0,.5),rgba(0,0,0,.88));text-align:center;padding:0 30px}
+#bossIntro small{letter-spacing:12px;color:#c33;font-size:17px}
+#bossIntro h1{font-size:76px;letter-spacing:16px;margin:4px 0 6px;color:#e22;font-family:Georgia,serif;font-weight:normal;text-shadow:0 0 30px rgba(255,0,0,.6)}
+#bossIntro p{color:#e8dca8;font-size:18px;margin:4px 0;max-width:720px;line-height:1.6}
+#fuseProg{position:fixed;left:50%;top:57%;width:220px;margin-left:-110px;height:12px;border:1px solid #e8dca8;background:rgba(0,0,0,.55);display:none;pointer-events:none}
+#fuseProg::before{content:'퓨즈를 올리는 중…';position:absolute;left:0;right:0;top:-24px;text-align:center;font-size:14px;text-shadow:0 0 4px #000}
+#fuseProg i{display:block;height:100%;width:0;background:#7fe07f}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;color:#e8dca8;font-size:18px;z-index:9;padding:30px;text-align:center}
 </style>
 </head>
@@ -84,6 +94,7 @@ body.touch .touch-only,body.pad .pad-only{display:block}
   <p style="color:#c98">어둠 속에서 웃는 얼굴을 보면 — 절대 계속 쳐다보지 마라.</p>
   <p style="color:#c98">기어다니는 것은 앞을 못 본다. 웅크리면 [C] 발소리가 나지 않는다.</p>
   <p style="color:#c98">가만히 서 있는 사람들은… 네가 안 볼 때만 움직인다.</p>
+  <p style="color:#e55"><b>종이를 다 모으면 보스가 깨어난다.</b> 벽의 퓨즈 3개를 올려 출구 전원을 켜고 도망쳐라.</p>
   <p style="color:#8f845a">목숨은 3개. 잡히면 처음 자리에서 깨어난다 (모은 종이는 그대로).</p>
   <div class="keys">
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 &nbsp;·&nbsp; <b>마우스</b> 또는 <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 시점 &nbsp;·&nbsp; <kbd>Shift</kbd> 달리기 &nbsp;·&nbsp; <kbd>C</kbd> 웅크리기 &nbsp;·&nbsp; <kbd>F</kbd> 손전등 &nbsp;·&nbsp; <kbd>Esc</kbd> 일시정지<br>
@@ -114,6 +125,9 @@ body.touch .touch-only,body.pad .pad-only{display:block}
   <button class="btn" id="nextBtn">계속 (Enter)</button>
 </div>
 
+<div id="bossBar"><b id="bossName"></b><span id="bossHint"></span></div>
+<div id="bossIntro"><small>B O S S</small><h1 id="biName"></h1><p id="biSub"></p><p id="biHint" style="color:#9fe89f"></p></div>
+<div id="fuseProg"><i id="fuseFill"></i></div>
 <div id="tui">
   <div id="joyHint">왼쪽을 끌어서<br>이동</div>
   <div id="joy"><i id="joyKnob"></i></div>
@@ -134,9 +148,10 @@ if (!gl) { $('err').classList.remove('hidden'); $('err').textContent = '이 브�
 
 const CELL = 3.0, WALL_H = 3.0, EYE = 1.6, PR = 0.3;
 const STAGES = [
-  {name: 'LEVEL 0', sub: '로비',       size: 31, items: 3, ents: 1, crawlers: 0, watchers: 2, chase: 3.2, lampAlive: 0.75, fog: 22, rooms: 4, loop: 0.32},
-  {name: 'LEVEL 1', sub: '습한 복도',  size: 37, items: 4, ents: 1, crawlers: 1, watchers: 3, chase: 3.45, lampAlive: 0.58, fog: 19, rooms: 5, loop: 0.28},
-  {name: 'LEVEL 2', sub: '꺼져가는 방', size: 43, items: 4, ents: 1, crawlers: 2, watchers: 4, chase: 3.7, lampAlive: 0.42, fog: 16, rooms: 6, loop: 0.25},
+  {name: 'LEVEL 0', sub: '로비',       size: 31, items: 3, ents: 1, crawlers: 0, watchers: 2, chase: 3.2, lampAlive: 0.75, fog: 22, rooms: 4, loop: 0.32, boss: 'giant'},
+  {name: 'LEVEL 1', sub: '습한 복도',  size: 37, items: 4, ents: 1, crawlers: 1, watchers: 3, chase: 3.45, lampAlive: 0.58, fog: 19, rooms: 5, loop: 0.28, boss: 'shade'},
+  {name: 'LEVEL 2', sub: '꺼져가는 방', size: 43, items: 4, ents: 1, crawlers: 2, watchers: 4, chase: 3.7, lampAlive: 0.42, fog: 16, rooms: 6, loop: 0.25, boss: 'hound'},
+  {name: 'LEVEL 3', sub: '끝의 방',    size: 39, items: 3, ents: 1, crawlers: 1, watchers: 2, chase: 3.6, lampAlive: 0.38, fog: 16, rooms: 5, loop: 0.3, boss: 'statue'},
 ];
 
 function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -332,6 +347,7 @@ const TEX = {
   pages: NOTES.map((_, i) => glTex(texPage(i), false)),
   scrawl: SCRAWL.map((_, i) => glTex(texScrawl(i), false)),
   doorLocked: glTex(texDoor(false), false), doorOpen: glTex(texDoor(true), false),
+  fuseOff: glTex(texFuse(false), false), fuseOn: glTex(texFuse(true), false),
 };
 let lightTex = gl.createTexture();
 
@@ -403,7 +419,7 @@ function buildMonster(body, glow, e, pose, t){
   const legA = walk*(run ? 0.8 : 0.42)*Math.sin(ph);
   const bob = walk*Math.abs(Math.sin(ph))*(run ? 0.09 : 0.05);
   const lean = run ? 0.5 : scare ? 1.0 : stare ? 0.08 : 0.22;
-  const root = M(trans(e.x, 0, e.z), rotY(e.h), scaleM(0.95));
+  const root = M(trans(e.x, 0, e.z), rotY(e.h), scaleM(e.scale || 0.95));
   const pelvis = M(root, trans(0, scare ? 0.75 : 1.5 - (run ? 0.12 : 0) + bob, 0), rotX(lean));
   box(body, pelvis, 0, 0.5, 0, 0.42, 0.9, 0.2);
   box(body, pelvis, 0, 0.05, 0, 0.32, 0.18, 0.2);
@@ -451,7 +467,7 @@ function buildCrawler(body, glow, c, pose, t){
   const M = (...ms) => ms.reduce((a, b) => mul(a, b));
   const run = pose === 'run', scare = pose === 'scare', walk = pose !== 'idle' && !scare;
   const ph = c.ph;
-  const root = M(trans(c.x, 0, c.z), rotY(c.h));
+  const root = M(trans(c.x, 0, c.z), rotY(c.h), scaleM(c.scale || 1));
   const torso = M(root, trans(0, scare ? 1.05 : 0.55 + Math.abs(Math.sin(ph))*0.05, scare ? -0.4 : 0), rotX(scare ? -1.0 : 0.04));
   box(body, torso, 0, 0, 0, 0.4, 0.22, 1.1);
   for (let k = 0; k < 5; k++) box(body, torso, 0, 0.13, -0.42 + k*0.2, 0.07, 0.07, 0.08);
@@ -483,6 +499,303 @@ function buildSmiler(glow, s, scale, t){
     box(glow, M0, x, yu - h*0.22, 0, 0.05, h*0.42, 0.02);
     box(glow, M0, x, yl + h*0.2, 0, 0.05, h*0.38, 0.02);
   }
+}
+
+// ===================== 보스 =====================
+// 레벨마다 종이를 다 모으면 보스가 깨어난다. 벽의 퓨즈 3개를 올려 출구 전원을 켜고 도망쳐야 한다.
+const BOSSES = {
+  giant:  {name: '덩치',   obj: '덩치를',   sub: '벽을 부수며 다가오는 거대한 것',     short: '일직선 복도에 서 있지 마라',
+           hint: '느리지만 같은 줄에 서면 포효한 뒤 돌진한다 — 옆길로 꺾어 피해라. 벽에 부딪히면 잠시 멈춘다.'},
+  shade:  {name: '그림자', obj: '그림자를', sub: '어둠 속에서만 움직이는 것',          short: '손전등으로 비춰라',
+           hint: '어둠 속에선 눈만 보인다. 손전등[F]을 비추면 타들어가며 물러난다. 불 켜진 곳에선 느려진다.'},
+  hound:  {name: '사냥개', obj: '사냥개를', sub: '앞을 못 보지만, 너보다 빠르다',       short: '불 끄고 웅크려라',
+           hint: '발소리와 손전등 빛을 쫓는다. 달리면 끝이다 — 손전등을 끄고 웅크려[C] 조용히 움직여라.'},
+  statue: {name: '석상',   obj: '석상을',   sub: '보고 있을 때는 움직이지 않는다',     short: '눈을 떼지 마라',
+           hint: '쳐다보는 동안은 멈춘다. 불이 꺼지면 움직인다 — 손전등을 켜고 비추면서 뒷걸음질쳐라.'},
+};
+const FUSES = 3;
+let boss = null, fuses = [], fusesOn = 0, bossPhase = false, fuseHold = 0, introT = 0, statueBlinkT = 6;
+const exitOpen = () => bossPhase && fusesOn >= FUSES;
+
+function texFuse(on){
+  const [c, x] = mkCanvas(128, 192);
+  x.fillStyle = '#34362f'; x.fillRect(0, 0, 128, 192);
+  x.fillStyle = '#5b5e55'; x.fillRect(8, 8, 112, 176);
+  x.strokeStyle = '#26271f'; x.lineWidth = 3; x.strokeRect(14, 14, 100, 164);
+  x.fillStyle = '#e8c22a'; x.fillRect(20, 20, 88, 24);
+  x.fillStyle = '#111'; x.font = 'bold 17px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('FUSE', 64, 32);
+  x.fillStyle = '#1c1c1a'; x.fillRect(56, 58, 16, 92);
+  x.fillStyle = '#b3201a'; x.fillRect(38, on ? 60 : 120, 52, 26);
+  x.fillStyle = '#7a140f'; x.fillRect(38, on ? 80 : 140, 52, 6);
+  x.fillStyle = on ? '#f4fff4' : '#ff2a2a'; x.beginPath(); x.arc(64, 167, 10, 0, Math.PI*2); x.fill();
+  noisePixels(x, 128, 192, 16, mulberry(on ? 9 : 10));
+  return c;
+}
+
+function placeFuses(){
+  fuses = []; fusesOn = 0; fuseHold = 0;
+  const dist = bfs(cellOf(player.x, player.z)), open = [];
+  for (let i = 0; i < W*H; i++) if (dist[i] > 0) open.push(i);
+  let tries = 0;
+  while (fuses.length < FUSES && tries++ < 8000){
+    const c = open[rng()*open.length | 0];
+    if (dist[c] < (tries < 4000 ? 6 : 2) || c === doorInfo.cell) continue;
+    const x = c % W, y = c / W | 0;
+    const walls = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dy]) => isSolid(x+dx, y+dy));
+    if (!walls.length) continue;
+    const [dx, dy] = walls[rng()*walls.length | 0], nx = -dx, nz = -dy, tx = -nz, tz = nx;
+    const fx = cx_(c) + dx*CELL/2 + nx*0.02, fz = cz_(c) + dy*CELL/2 + nz*0.02;
+    const px = cx_(c) + dx*CELL/2 + nx*0.75, pz = cz_(c) + dy*CELL/2 + nz*0.75;
+    const minSep = tries < 4000 ? W*CELL*0.2 : 4;
+    if (fuses.some(f => Math.hypot(px - f.x, pz - f.z) < minSep)) continue;
+    const hw = 0.28, hh = 0.42, yc = 1.35;
+    const P = [[-hw,-hh,1,0],[hw,-hh,0,0],[hw,hh,0,1],[-hw,hh,1,1]].map(([a, b, u, v]) => [fx + tx*a, yc + b, fz + tz*a, u, v]);
+    fuses.push({x: px, z: pz, P, n: [nx, 0, nz], on: false, ping: rng()*2});
+  }
+}
+
+function darkCellNear(minD, maxD){
+  const f = pField || bfs(cellOf(player.x, player.z)); let best = -1, bl = 1e9;
+  for (let i = 0; i < W*H; i++) if (f[i] >= minD && f[i] <= maxD){ const l = lightL[i] + Math.random()*30; if (l < bl){ bl = l; best = i; } }
+  return best < 0 ? farCell(f, minD) : best;
+}
+
+function makeBoss(kind, c){
+  return {kind, x: cx_(c), z: cz_(c), h: 0, ph: 0, tilt: 0, twitchT: 1, moving: 0, state: kind === 'hound' ? 'wander' : 'hunt',
+          t: 0, t2: 0, cd: 2, stepT: 0, field: null, goal: -1, think: 0, sniffT: 0, clickT: 1, burn: 0, whT: 2,
+          scale: kind === 'hound' ? 1.7 : kind === 'shade' ? 1.05 : 1.0, frozen: Math.random()*10, moved: 0, seen: false, lit: false};
+}
+
+function startBoss(){
+  const B = BOSSES[cfg.boss];
+  bossPhase = true;
+  // 다른 것들은 숨을 죽인다
+  ents = []; if (cfg.boss === 'hound') crawlers = [];
+  smiler = null; smilerT = 1e9; lurk = null; lurkT = 1e9; ambush = null; runner = null; phantom = null; peekT = 1e9; scareT = 1e9; audio.silence(false);
+  placeFuses();
+  const d = bfs(cellOf(player.x, player.z));
+  boss = makeBoss(cfg.boss, farCell(d, cfg.boss === 'statue' ? 7 : 11));
+  if (cfg.boss === 'hound'){ boss.state = 'hunt'; setGoal(boss, cellOf(player.x, player.z)); }
+  $('biName').textContent = B.name; $('biSub').textContent = B.sub; $('biHint').textContent = B.hint;
+  $('bossIntro').style.opacity = 1; introT = 4.2;
+  noteT = 0; $('note').style.opacity = 0; msgT = 0; $('msg').style.opacity = 0;
+  $('bossName').textContent = 'BOSS · ' + B.name; $('bossHint').textContent = B.short + ' · 퓨즈 ' + FUSES + '개를 올려 출구 전원을 켜라';
+  $('bossBar').style.display = 'block';
+  audio.roar(1, 0); shake = 1.5; glitchT = 0.6; forceDark = 0.4; statueBlinkT = 7;
+  updateHUD();
+}
+
+function resetBossUI(){
+  bossPhase = false; boss = null; fuses = []; fusesOn = 0; fuseHold = 0; introT = 0;
+  $('bossBar').style.display = 'none'; $('bossIntro').style.opacity = 0; $('fuseProg').style.display = 'none';
+}
+
+// 퓨즈를 올리면 큰 소리가 난다
+function bossNoise(){
+  if (!boss) return;
+  if (boss.kind === 'hound'){ boss.state = 'hunt'; setGoal(boss, cellOf(player.x, player.z)); audio.howl(panOf(boss.x, boss.z), 0.8); }
+  if (boss.kind === 'shade' && boss.state === 'hide') boss.t2 = Math.min(boss.t2, 1);
+}
+
+function updateFuses(dt){
+  let near = null;
+  for (const f of fuses) if (!f.on && Math.hypot(f.x - player.x, f.z - player.z) < 1.35) near = f;
+  if (near){
+    fuseHold += dt;
+    $('fuseProg').style.display = 'block'; $('fuseFill').style.width = Math.min(100, fuseHold/1.6*100).toFixed(0) + '%';
+    if (fuseHold >= 1.6){
+      near.on = true; fusesOn++; fuseHold = 0; $('fuseProg').style.display = 'none';
+      audio.fuse(); bossNoise(); updateHUD();
+      if (fusesOn >= FUSES){ showMsg('전원이 들어왔다! 초록 EXIT 로 달려라', 4); audio.unlock(); }
+      else showMsg('퓨즈를 올렸다 (' + fusesOn + '/' + FUSES + ') — 철컥, 소리가 울렸다', 3);
+    }
+  } else if (fuseHold > 0 || $('fuseProg').style.display !== 'none'){ fuseHold = 0; $('fuseProg').style.display = 'none'; }
+  for (const f of fuses){
+    if (f.on) continue;
+    f.ping -= dt;
+    if (f.ping <= 0){ f.ping = 2.4; const d = Math.hypot(f.x - player.x, f.z - player.z); if (d < 32) audio.ping(0.08*Math.pow(1 - d/32, 1.2), panOf(f.x, f.z), true); }
+  }
+}
+
+function torchOn(b, maxD){
+  const d = Math.hypot(b.x - player.x, b.z - player.z);
+  return player.torch && d < maxD && inView(b.x, b.z, Math.cos(0.24)) && canSee(player.x, player.z, b.x, b.z, maxD);
+}
+const lightAt = (x, z) => lightL[cellOf(x, z)] * flicker;
+
+// 가까이 오면 칸 중심이 아니라 플레이어에게 곧장 다가간다
+function closeIn(b, dt, d, sp){
+  if (d > 2.8 || d < 0.05 || !canSee(b.x, b.z, player.x, player.z, 3)) return;
+  const dx = player.x - b.x, dz = player.z - b.z; b.x += dx/d*sp*dt; b.z += dz/d*sp*dt; b.moving = Math.max(b.moving, sp); turnTo(b, Math.atan2(dx, dz), dt*8);
+}
+function updateBoss(dt){
+  const b = boss, d = Math.hypot(b.x - player.x, b.z - player.z);
+  b.t += dt; twitch(b, dt);
+  if (b.t < 3){ b.moving = 0; b.h = Math.atan2(player.x - b.x, player.z - b.z); return; } // 깨어나는 중
+  if (b.kind === 'giant') updateGiant(b, dt, d);
+  else if (b.kind === 'shade') updateShade(b, dt, d);
+  else if (b.kind === 'hound') updateHound(b, dt, d);
+  else updateStatue(b, dt, d);
+}
+function bossChasing(){
+  const b = boss, d = Math.hypot(b.x - player.x, b.z - player.z);
+  if (b.kind === 'giant') return d < 22 || b.state === 'charge' || b.state === 'roar';
+  if (b.kind === 'hound') return b.state === 'hunt';
+  if (b.kind === 'shade') return b.state !== 'hide' && d < 14;
+  return d < 14;
+}
+
+// ----- 덩치: 느리게 쫓아오다가, 같은 줄에 서면 돌진 -----
+function updateGiant(b, dt, d){
+  b.cd -= dt;
+  if (b.state === 'hunt'){
+    moveAlong(b, pField, 1.9, dt); closeIn(b, dt, d, 1.9);
+    b.stepT -= dt;
+    if (b.stepT <= 0){ b.stepT = 0.75; if (d < 32){ const k = Math.pow(1 - d/32, 1.2); audio.entStep(0.08 + 0.5*k, panOf(b.x, b.z)); shake = Math.max(shake, 0.45*k); } }
+    const dx = player.x - b.x, dz = player.z - b.z;
+    if (b.cd <= 0 && d > 3.5 && d < 24 && (Math.abs(dx) < 1.0 || Math.abs(dz) < 1.0) && canSee(b.x, b.z, player.x, player.z, 24)){
+      b.state = 'roar'; b.t2 = 1.0; b.dir = Math.abs(dx) < 1.0 ? [0, Math.sign(dz)] : [Math.sign(dx), 0];
+      audio.roar(clamp(1 - d/30, 0.35, 1), panOf(b.x, b.z)); shake = Math.max(shake, 0.8); showMsg('덩치가 포효한다 — 옆길로 피해!', 2);
+    }
+  } else if (b.state === 'roar'){
+    b.moving = 0; b.h = Math.atan2(b.dir[0], b.dir[1]); b.t2 -= dt;
+    if (b.t2 <= 0) b.state = 'charge';
+  } else if (b.state === 'charge'){
+    const sp = 9*dt, nx = b.x + b.dir[0]*sp, nz = b.z + b.dir[1]*sp;
+    if (solidAt(nx + b.dir[0]*0.9, nz + b.dir[1]*0.9)){
+      b.state = 'stun'; b.t2 = 2.6; b.moving = 0;
+      audio.slam(clamp(1 - d/30, 0.25, 1), panOf(b.x, b.z)); shake = Math.max(shake, 1.3*clamp(1 - d/20, 0, 1)); blackout = 0.4;
+      if (d < 18) showMsg('벽에 부딪혀 비틀거린다 — 지금이다!', 2);
+    } else {
+      b.x = nx; b.z = nz; b.moving = 9; b.ph += dt*9*1.4;
+      if (b.dir[0]) b.z += (cz_(cellOf(b.x, b.z)) - b.z)*Math.min(1, dt*6); else b.x += (cx_(cellOf(b.x, b.z)) - b.x)*Math.min(1, dt*6);
+      b.stepT -= dt; if (b.stepT <= 0){ b.stepT = 0.28; if (d < 32) audio.entStep(0.15 + 0.5*(1 - d/32), panOf(b.x, b.z)); }
+    }
+  } else if (b.state === 'stun'){
+    b.moving = 0; b.t2 -= dt; b.tiltTarget = Math.sin(b.t*6)*0.6;
+    if (b.t2 <= 0){ b.state = 'hunt'; b.cd = 3; }
+  }
+  if (d < (b.state === 'charge' ? 1.7 : 1.4)) caught(b, 'giant');
+}
+
+// ----- 그림자: 어둠 속에서 다가오고, 빛을 비추면 타서 물러난다 -----
+function updateShade(b, dt, d){
+  if (b.state === 'hide'){
+    b.t2 -= dt;
+    if (b.t2 <= 0){ const c = darkCellNear(6, 10); b.x = cx_(c); b.z = cz_(c); b.state = 'hunt'; b.burn = 0; audio.whisper(panOf(b.x, b.z)); }
+    return;
+  }
+  const torchHit = torchOn(b, 14), lamp = lightAt(b.x, b.z) > 85;
+  b.lit = torchHit || lamp || d < 2.2;
+  b.whT -= dt; if (b.whT <= 0){ b.whT = 2.6 + Math.random()*2; if (d < 15) audio.whisper(panOf(b.x, b.z)); }
+  if (torchHit){
+    b.burn += dt; b.moving = 0; b.h = Math.atan2(player.x - b.x, player.z - b.z); b.tiltTarget = Math.sin(b.t*40)*0.8;
+    if (!b.shriek){ b.shriek = true; audio.screech(panOf(b.x, b.z), 1); glitchT = Math.max(glitchT, 0.25); }
+    if (b.burn > 1.1){ b.state = 'hide'; b.t2 = 5 + Math.random()*2; b.shriek = false; b.x = b.z = -999; blackout = 0.25; showMsg('그림자가 빛에 타서 물러났다', 2); }
+    return;
+  }
+  b.shriek = false; b.burn = Math.max(0, b.burn - dt*0.5);
+  moveAlong(b, pField, lamp ? 1.2 : 3.4, dt); closeIn(b, dt, d, lamp ? 1.2 : 3.4);
+  if (d < 0.9) caught(b, 'shade');
+}
+
+// ----- 사냥개: 앞을 못 본다. 소리와 빛을 쫓는다. 너보다 빠르다 -----
+function updateHound(b, dt, d){
+  b.think -= dt;
+  if (b.think <= 0){
+    b.think = 0.2;
+    const heard = d < noiseRadius()*1.6, light = player.torch && d < 20 && canSee(b.x, b.z, player.x, player.z, 20);
+    if (heard || light){
+      if (b.state !== 'hunt'){ audio.howl(panOf(b.x, b.z), clamp(1 - d/30, 0.3, 1)); glitchT = Math.max(glitchT, 0.2); showMsg(light && !heard ? '빛을 봤다 — 손전등을 꺼!' : '들켰다 — 웅크려!', 1.8); }
+      b.state = 'hunt'; setGoal(b, cellOf(player.x, player.z));
+    }
+    if (b.state === 'wander' && (!b.field || b.goal < 0)) setGoal(b, randomOpen());
+  }
+  if (b.state === 'sniff'){
+    b.moving = 0; b.sniffT -= dt;
+    if (b.sniffT <= 0){ b.state = 'wander'; setGoal(b, randomOpen()); }
+  } else {
+    const arrived = moveAlong(b, b.field, b.state === 'hunt' ? 6.2 : 1.5, dt);
+    if (arrived){ if (b.state === 'hunt'){ b.state = 'sniff'; b.sniffT = 3.5; } else setGoal(b, randomOpen()); }
+    if (b.state === 'hunt') closeIn(b, dt, d, 6.2);
+  }
+  b.clickT -= dt;
+  if (b.clickT <= 0){ b.clickT = b.state === 'hunt' ? 0.28 : b.state === 'sniff' ? 0.45 : 1.0; if (d < 28) audio.growl(0.45*Math.pow(1 - d/28, 1.4), panOf(b.x, b.z)); }
+  if (d < 1.0) caught(b, 'hound');
+}
+
+// ----- 석상: 보고 있으면 멈추고, 안 보거나 어두우면 다가온다 -----
+function updateStatue(b, dt, d){
+  const inLook = d < 30 && inView(b.x, b.z, Math.cos(0.62)) && canSee(player.x, player.z, b.x, b.z, 30);
+  const visible = torchOn(b, 24) || (flicker > 0.45 && (lightAt(b.x, b.z) > 45 || d < 3.5));
+  b.seen = inLook && visible;
+  if (b.seen){
+    b.moving = 0;
+    if (!b.wasSeen && b.moved > 2 && d < 7){ audio.scare(); shake = 1; glitchT = 0.3; }
+    b.wasSeen = true; b.moved = 0;
+  } else {
+    b.wasSeen = false;
+    const x0 = b.x, z0 = b.z;
+    moveAlong(b, pField, 4.4, dt); closeIn(b, dt, d, 4.4);
+    const st = Math.hypot(b.x - x0, b.z - z0); b.moved += st;
+    if (st > 0){ b.frozen = Math.random()*10; b.tilt = (Math.random() - 0.5)*1.2; }
+    b.stepT -= dt; if (b.stepT <= 0){ b.stepT = 0.35; if (d < 18 && st > 0) audio.scrape(0.3*(1 - d/18), panOf(b.x, b.z)); }
+  }
+  if (d < 1.0) caught(b, 'statue');
+}
+
+// ----- 모델 -----
+function buildGiant(body, glow, g, pose, t){
+  const M = (...ms) => ms.reduce((a, b) => mul(a, b));
+  const charge = pose === 'charge', roar = pose === 'roar' || pose === 'scare', stun = pose === 'stun';
+  const ph = g.ph, walk = g.moving > 0.1 ? 1 : 0;
+  const root = M(trans(g.x, 0, g.z), rotY(g.h));
+  const bob = walk*Math.abs(Math.sin(ph))*0.08;
+  for (const side of [-1, 1]){
+    const la = walk*Math.sin(ph + (side < 0 ? 0 : Math.PI))*(charge ? 0.8 : 0.45);
+    const lg = M(root, trans(side*0.45, 0.95 + bob, 0), rotX(la));
+    box(body, lg, 0, -0.45, 0, 0.4, 0.95, 0.44);
+    box(body, lg, 0, -0.92, 0.12, 0.44, 0.12, 0.62);
+  }
+  const hip = M(root, trans(0, 0.95 + bob, 0), rotX(charge ? 0.75 : stun ? -0.15 : roar ? 0.05 : 0.35), rotZ(g.tilt*0.25));
+  box(body, hip, 0, 0.75, 0, 1.6, 1.2, 0.95);
+  box(body, hip, 0, 0.1, 0, 1.15, 0.5, 0.8);
+  for (let k = 0; k < 5; k++) box(body, hip, -0.5 + k*0.25, 1.42, -0.2, 0.12, 0.26 + (k % 2)*0.1, 0.12);
+  const head = M(hip, trans(0, 1.32, 0.42), rotX(roar ? -0.5 : 0.1), rotZ(g.tilt*0.5 + (stun ? Math.sin(t*5)*0.3 : 0)));
+  box(body, head, 0, 0, 0.1, 0.58, 0.5, 0.5);
+  for (let i = 0; i < 6; i++) box(glow, head, -0.18 + (i % 3)*0.18, 0.12 - (i/3 | 0)*0.12, 0.356, 0.07, 0.045, 0.01);
+  box(glow, head, 0, -0.19, 0.356, 0.44, 0.04, 0.01);
+  const jaw = M(head, trans(0, -0.2, 0.1), rotX(roar ? 0.9 + Math.sin(t*30)*0.1 : charge ? 0.55 : 0.15));
+  box(body, jaw, 0, -0.08, 0.15, 0.52, 0.14, 0.46);
+  box(glow, jaw, 0, -0.01, 0.385, 0.42, 0.04, 0.01);
+  for (const side of [-1, 1]){
+    const sw = charge ? -1.35 : roar ? -2.3 + Math.sin(t*14 + side)*0.15 : stun ? 0.3 : walk*Math.sin(ph + (side < 0 ? Math.PI : 0))*0.4;
+    const sh = M(hip, trans(side*0.95, 1.1, 0.1), rotX(sw), rotZ(side*(roar ? 0.6 : 0.15)));
+    box(body, sh, 0, -0.55, 0, 0.38, 1.1, 0.38);
+    const el = M(sh, trans(0, -1.1, 0), rotX(-0.3));
+    box(body, el, 0, -0.5, 0, 0.32, 1.0, 0.32);
+    const hd = M(el, trans(0, -1.0, 0));
+    box(body, hd, 0, -0.15, 0.05, 0.44, 0.3, 0.44);
+    for (let f = 0; f < 3; f++) box(body, M(hd, trans(-0.13 + f*0.13, -0.3, 0.12), rotX(-0.4)), 0, -0.16, 0, 0.06, 0.32, 0.06);
+  }
+}
+function buildShadeEyes(glow, b, t){
+  const M = (...ms) => ms.reduce((a, c) => mul(a, c));
+  const root = M(trans(b.x, 2.5 + Math.sin(t*1.3)*0.05, b.z), rotY(Math.atan2(player.x - b.x, player.z - b.z)));
+  [[-0.12,0],[0.12,0],[-0.26,0.16],[0.24,0.14],[0,0.3],[-0.07,-0.2],[0.17,-0.27],[-0.3,-0.1]].forEach(([x, y], i) => {
+    if (Math.sin(t*3 + i*1.7) > -0.85) box(glow, root, x, y, 0.16, i < 2 ? 0.08 : 0.055, i < 2 ? 0.04 : 0.03, 0.01);
+  });
+}
+function drawBoss(){
+  const b = boss, sc = state === 'caught' && b === catcher;
+  if (b.kind === 'giant') buildGiant(monBody, monGlow, b, sc ? 'scare' : b.state === 'hunt' ? 'walk' : b.state, totalTime);
+  else if (b.kind === 'shade'){
+    if (b.state === 'hide') return;
+    if (b.lit || sc){ buildMonster(monBody, monGlow, b, sc ? 'scare' : b.moving > 0.1 ? 'run' : 'stare', totalTime); }
+    else if (Math.hypot(b.x - player.x, b.z - player.z) < 18) buildShadeEyes(monGlow, b, totalTime);
+  }
+  else if (b.kind === 'hound'){ const s0 = b.scale; if (sc) b.scale = 1.2; buildCrawler(monBody, monGlow, b, sc ? 'scare' : b.state === 'hunt' ? 'run' : b.moving > 0.1 ? 'walk' : 'idle', totalTime); b.scale = s0; }
+  else buildMonster(monBody, monGlow, b, 'scare', sc ? totalTime : b.frozen);
 }
 
 // ===================== 맵 생성 =====================
@@ -683,21 +996,23 @@ function respawn(){
   for (const w of watchers){ if (Math.hypot(w.x - player.x, w.z - player.z) < 12){ const c = farCell(dist, 9); w.x = cx_(c); w.z = cz_(c); } }
   smiler = null; smilerT = 25; lurk = null; lurkT = 30; phantom = null; ambush = null; runner = null; audio.silence(false);
   blackout = 0; flicker = 1; catcher = null;
+  if (boss){ const c = farCell(dist, 12), k = boss.kind; Object.assign(boss, makeBoss(k, c)); boss.t = 1; if (k === 'hound'){ boss.state = 'wander'; } }
+  fuseHold = 0; $('fuseProg').style.display = 'none';
 }
 function startStage(i){
   stageIdx = i; cfg = STAGES[i]; got = 0; stageTime = 0; blackout = 0; shake = 0; catcher = null;
   phantom = null; peekT = 25 + Math.random()*20; lurk = null; lurkT = 20 + Math.random()*15; audio.silence(false); player.battery = 1; player.torch = false; noteT = 0; $('note').style.opacity = 0;
   rng = mulberry((Date.now() ^ (i * 7919)) & 0xffffffff);
   genGrid(cfg); bakeLight(cfg); placeThings(); buildMeshes(); placeExtras();
-  player.lives = 3; updateLives(); pickups = 0; faceDelay = 0; faceT = 0;
+  player.lives = 3; updateLives(); pickups = 0; faceDelay = 0; faceT = 0; resetBossUI();
   document.title = 'BACKROOMS — ' + cfg.name;
   $('lvl').textContent = cfg.name; updateHUD();
-  showMsg(cfg.name + ' · ' + cfg.sub + ' — 벽에 붙은 종이 조각 ' + cfg.items + '장을 찾아라', 4);
+  showMsg(cfg.name + ' · ' + cfg.sub + ' — 벽에 붙은 종이 조각 ' + cfg.items + '장을 찾아라. 다 모으면… 무언가 깨어난다', 4.5);
 }
 function updateLives(){ $('lives').textContent = '목숨 ' + '♥'.repeat(player.lives) + '♡'.repeat(Math.max(0, 3 - player.lives)); }
 function updateHUD(){
-  $('items').textContent = '종이 조각 ' + got + ' / ' + cfg.items;
-  $('goal').textContent = got >= cfg.items ? '출구가 열렸다 — 초록 EXIT 를 찾아라' : '출구는 잠겨 있다';
+  $('items').textContent = bossPhase ? '퓨즈 ' + fusesOn + ' / ' + FUSES + ' — 퓨즈 앞에 서 있으면 올라간다' : '종이 조각 ' + got + ' / ' + cfg.items;
+  $('goal').textContent = exitOpen() ? '전원이 들어왔다 — 초록 EXIT 로 도망쳐라' : bossPhase ? '출구 전원이 꺼져 있다' : '출구는 잠겨 있다';
   $('goal').style.color = got >= cfg.items ? '#7fe07f' : '#a99d6b';
 }
 let noteT = 0;
@@ -936,6 +1251,12 @@ const audio = (() => {
       o.connect(f); f.connect(g); g.connect(panner(pan)); o.start(t); o.stop(t + 1.8);
     },
     scare(){ for (const f of [311, 330, 349, 466, 622]) tone(f, 'sawtooth', 0.16, 0.005, 0.9, 0, f*0.5); noiseHit(1.0, 7000, 0.7); noiseHit(0.9, 1200, 0.9); tone(55, 'sine', 0.9, 0.005, 0.8); },
+    roar(vol, pan){ vol = vol || 1; for (const f of [70, 74, 110, 147]) tone(f, 'sawtooth', 0.22*vol, 0.08, 1.6, pan || 0, f*0.6); noiseHit(0.6*vol, 700, 1.6, pan || 0); },
+    slam(vol, pan){ noiseHit(0.9*vol, 500, 0.6, pan); tone(42, 'sine', 0.9*vol, 0.003, 0.7, pan, 28); },
+    howl(pan, vol){ tone(380, 'sawtooth', 0.14*vol, 0.15, 1.3, pan, 900); tone(395, 'sawtooth', 0.1*vol, 0.15, 1.3, pan, 940); noiseHit(0.25*vol, 3000, 0.9, pan); },
+    growl(vol, pan){ tone(65 + Math.random()*15, 'sawtooth', vol*0.5, 0.04, 0.35, pan, 50); noiseHit(vol*0.6, 300, 0.3, pan); },
+    fuse(){ noiseHit(0.6, 2500, 0.25); tone(60, 'square', 0.25, 0.005, 0.5); setTimeout(() => tone(120, 'sawtooth', 0.12, 0.05, 1.2), 150); },
+    scrape(vol, pan){ noiseHit(vol, 1400, 0.3, pan); tone(90, 'sawtooth', vol*0.3, 0.02, 0.25, pan, 70); },
     exitDoor(){ noiseHit(0.5, 700, 1.5); tone(80, 'sine', 0.4, 0.02, 2.0, 0, 30); },
     update(dt, fl, nearest, chasing){
       if (!ctx) return; const t = ctx.currentTime;
@@ -1024,7 +1345,7 @@ function update(dt){
     }
   }
   player.moving = mv ? (player.crouch ? 3 : player.sprint ? 2 : 1) : 0;
-  if (player.torch){ player.battery = Math.max(0, player.battery - dt/140); if (player.battery <= 0){ player.torch = false; showMsg('손전등 배터리가 다 됐다', 2.5); } }
+  if (player.torch){ player.battery = Math.max(0, player.battery - dt/(boss && (boss.kind === 'statue' || boss.kind === 'shade') ? 230 : 140)); if (player.battery <= 0){ player.torch = false; showMsg('손전등 배터리가 다 됐다', 2.5); } }
   else player.battery = Math.min(1, player.battery + dt/260);
   $('torch').textContent = '손전등 [F] ' + (player.torch ? '켜짐' : '꺼짐') + ' · ' + Math.round(player.battery*100) + '%';
   $('torch').style.color = player.torch ? '#f1e39a' : '#a99d6b';
@@ -1039,7 +1360,7 @@ function update(dt){
       it.taken = true; got++; pickups++; audio.pickup(); updateHUD(); showNote(NOTES[it.note]);
       // 종이를 들여다보는 순간 — 얼굴
       if (pickups === 2 || (pickups > 2 && Math.random() < 0.45)) faceDelay = 0.9;
-      if (got >= cfg.items){ showMsg('멀리서 문이 열리는 소리가 들렸다… 초록 EXIT 를 찾아라', 4.5); audio.unlock(); }
+      if (got >= cfg.items){ faceDelay = 0; startBoss(); continue; }
       else showMsg('종이 조각을 주웠다 (' + got + '/' + cfg.items + ')', 2.5);
       // 종이를 주울 때마다 그것이 소리를 듣고 다가온다
       for (const e of ents) if (e.state === 'wander'){ e.state = 'search'; e.lastKnown = cellOf(player.x, player.z); setGoal(e, e.lastKnown); }
@@ -1050,12 +1371,14 @@ function update(dt){
   }
   // --- 출구 ---
   const dd = Math.hypot(doorInfo.ix - player.x, doorInfo.iz - player.z);
-  if (got >= cfg.items){
+  if (bossPhase) updateFuses(dt);
+  if (introT > 0){ introT -= dt; if (introT <= 0) $('bossIntro').style.opacity = 0; }
+  if (exitOpen()){
     doorInfo.ping = (doorInfo.ping || 0) - dt;
     if (doorInfo.ping <= 0){ doorInfo.ping = 3.2; if (dd < 40) audio.ping(0.14 * Math.pow(1 - dd/40, 1.2), panOf(doorInfo.fx, doorInfo.fz), false); }
     if (dd < 1.3){ stageClear(); return; }
   } else if (dd < 1.4 && msgT <= 0){
-    showMsg('문이 잠겨 있다. 종이 조각이 ' + (cfg.items - got) + '장 더 필요하다', 2.5);
+    showMsg(bossPhase ? '전원이 없다. 퓨즈를 ' + (FUSES - fusesOn) + '개 더 올려라' : '문이 잠겨 있다. 종이 조각이 ' + (cfg.items - got) + '장 더 필요하다', 2.5);
   }
 
   // --- 그것 ---
@@ -1083,6 +1406,11 @@ function update(dt){
   // --- 새 괴물들 ---
   pfT -= dt; if (pfT <= 0 || !pField){ pfT = 0.35; pField = bfs(cellOf(player.x, player.z)); }
   for (const c of crawlers){ updateCrawler(c, dt); if (state !== 'playing') return; const d = Math.hypot(c.x - player.x, c.z - player.z); nearest = Math.min(nearest, d + 4); if (c.state === 'hunt' && d < 20) chasing = true; }
+  if (boss){
+    updateBoss(dt); if (state !== 'playing') return;
+    if (boss.state !== 'hide'){ nearest = Math.min(nearest, Math.hypot(boss.x - player.x, boss.z - player.z)); if (bossChasing()) chasing = true; }
+    if (boss.kind === 'statue'){ statueBlinkT -= dt; if (statueBlinkT <= 0){ statueBlinkT = 5 + Math.random()*5; blackout = 0.55 + Math.random()*0.35; audio.powerDown(); } }
+  }
   for (const w of watchers) updateWatcher(w, dt);
   updateSmiler(dt); if (state !== 'playing') return;
   if (smiler && smiler.state === 'rush'){ chasing = true; nearest = Math.min(nearest, Math.hypot(smiler.x - player.x, smiler.z - player.z)); }
@@ -1394,7 +1722,7 @@ function updateCaught(dt){
   // 그것이 얼굴 앞으로
   let dy = catchYaw - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); player.yaw += dy*Math.min(1, dt*16);
   const fx = -Math.sin(catchYaw), fz = -Math.cos(catchYaw);
-  let dist = catcherKind === 'smiler' ? Math.max(1.45, 3.0 - caughtT*6) : catcherKind === 'crawler' ? Math.max(1.25, 2.6 - caughtT*6) : Math.max(1.6, 2.8 - caughtT*5);
+  let dist = catcherKind === 'giant' ? Math.max(2.4, 4.0 - caughtT*5) : catcherKind === 'hound' ? Math.max(1.6, 3.0 - caughtT*6) : catcherKind === 'smiler' ? Math.max(1.45, 3.0 - caughtT*6) : catcherKind === 'crawler' ? Math.max(1.25, 2.6 - caughtT*6) : Math.max(1.6, 2.8 - caughtT*5);
   while (dist > 0.6 && solidAt(player.x + fx*dist, player.z + fz*dist)) dist -= 0.1;
   catcher.x = player.x + fx*dist; catcher.z = player.z + fz*dist; catcher.h = Math.atan2(-fx, -fz);
   if (catcherKind === 'smiler'){ catcher.y = player.eye - 0.12; catcher.grow = 1; }
@@ -1409,6 +1737,7 @@ function updateCaught(dt){
     player.lives = 0; updateLives();
     state = 'over'; flicker = 0.4;
     $('overSub').textContent = cfg.name + ' 에서 사라졌다.';
+    if (bossPhase) $('overSub').textContent = BOSSES[cfg.boss].name + '에게 잡혔다 — ' + cfg.name;
     $('overStat').textContent = '버틴 시간 ' + fmt(stageTime) + ' · 종이 조각 ' + got + '/' + cfg.items;
     $('over').classList.remove('hidden'); audio.duck(true);
   }
@@ -1418,7 +1747,8 @@ function stageClear(){
   if (document.pointerLockElement) document.exitPointerLock();
   const last = stageIdx + 1 >= STAGES.length;
   $('clearTitle').textContent = last ? 'ESCAPED?' : 'NO-CLIP';
-  $('clearSub').textContent = last ? '문 너머는 네 방이었다. …진짜 네 방일까?' : '문 너머로 떨어졌다… 다음은 ' + STAGES[stageIdx+1].name + ' · ' + STAGES[stageIdx+1].sub;
+  $('clearSub').textContent = (bossPhase ? BOSSES[cfg.boss].obj + ' 따돌렸다. ' : '') + (last ? '문 너머는 네 방이었다. …진짜 네 방일까?' : '문 너머로 떨어졌다… 다음은 ' + STAGES[stageIdx+1].name + ' · ' + STAGES[stageIdx+1].sub);
+  $('bossBar').style.display = 'none'; $('fuseProg').style.display = 'none';
   $('clearStat').textContent = cfg.name + ' 탈출 시간 ' + fmt(stageTime) + (last ? ' · 전체 ' + fmt(totalTime) + ' · 잡힌 횟수 ' + deaths : '');
   $('nextBtn').textContent = last ? '처음부터 (Enter)' : '계속 (Enter)';
   $('clear').classList.remove('hidden');
@@ -1460,7 +1790,8 @@ function render(){
   draw(meshes.ceil, TEX.ceil, 0);
   draw(meshes.lampA, TEX.lamp, flicker > 0.5 ? 0.95 : 0.25);
   draw(meshes.lampD, TEX.lampDead, 0);
-  draw(meshes.door, got >= cfg.items ? TEX.doorOpen : TEX.doorLocked, got >= cfg.items ? 0.55 : 0);
+  draw(meshes.door, exitOpen() ? TEX.doorOpen : TEX.doorLocked, exitOpen() ? 0.55 : 0);
+  for (const f of fuses){ pageDM.reset(); pageDM.quad(f.P, f.n); pageDM.draw(f.on ? TEX.fuseOn : TEX.fuseOff, 0.3, f.on ? 1 : 0, 0); }
   for (const it of items) if (!it.taken){ pageDM.reset(); pageDM.quad(it.P, it.n); pageDM.draw(TEX.pages[it.note], 0.12, 0, 0); }
   monBody.reset(); monGlow.reset();
   decalMeshes.forEach((m, i) => { if (m) draw(m, TEX.scrawl[i], 0); });
@@ -1471,6 +1802,7 @@ function render(){
   if (phantom) buildMonster(monBody, monGlow, phantom, 'stare', totalTime);
   for (const c of crawlers) buildCrawler(monBody, monGlow, c, state === 'caught' && c === catcher ? 'scare' : c.state === 'hunt' ? 'run' : c.moving > 0.1 ? 'walk' : 'idle', totalTime);
   for (const w of watchers) buildMonster(monBody, monGlow, w, w.reveal > 0 ? 'scare' : 'stare', totalTime);
+  if (boss) drawBoss();
   if (ambush && ambush.phase === 'show') buildMonster(monBody, monGlow, ambush, 'scare', totalTime);
   if (runner) buildMonster(monBody, monGlow, runner, 'run', totalTime);
   if (smiler) buildSmiler(monGlow, smiler, (state === 'caught' && smiler === catcher ? 1.25 : 1) * (0.3 + 0.7*smiler.grow), totalTime);
@@ -1479,7 +1811,7 @@ function render(){
   monGlow.draw(TEX.white, 1, 1, 0);
   gl.bindVertexArray(null);
 }
-const monBody = new DynMesh(2600), monGlow = new DynMesh(900), pageDM = new DynMesh(1);
+const monBody = new DynMesh(3200), monGlow = new DynMesh(1100), pageDM = new DynMesh(1);
 // 필름 노이즈
 const gctx = $('grain').getContext('2d'), gimg = gctx.createImageData(160, 100);
 function grain(){ const p = gimg.data; for (let i = 0; i < p.length; i += 4){ const v = Math.random()*255; p[i] = p[i+1] = p[i+2] = v; p[i+3] = 255; } gctx.putImageData(gimg, 0, 0); }
@@ -1511,6 +1843,7 @@ window.__bk = {
   set freeze(v){ dbgFreeze = v; }, get decals(){ return decalPos; },
   keys, player, inp, get ents(){ return ents; }, get phantom(){ return phantom; }, get lurk(){ return lurk; }, set lurkT(v){ lurkT = v; }, set peekT(v){ peekT = v; }, get items(){ return items; }, get door(){ return doorInfo; },
   get crawlers(){ return crawlers; }, get watchers(){ return watchers; }, get smiler(){ return smiler; }, set smilerT(v){ smilerT = v; }, set scareT(v){ scareT = v; }, get ambush(){ return ambush; }, get runner(){ return runner; }, get faceT(){ return faceT; }, get lives(){ return player.lives; },
+  get boss(){ return boss; }, get fuses(){ return fuses; }, get fusesOn(){ return fusesOn; }, get bossPhase(){ return bossPhase; }, startBoss, startStage, set statueBlinkT(v){ statueBlinkT = v; },
   get state(){ return state; }, get got(){ return got; }, get stage(){ return stageIdx; },
   cellOf, isSolid: (x, z) => solidAt(x, z), bfs, get W(){ return W; }, CELL,
 };
