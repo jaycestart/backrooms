@@ -1933,5 +1933,9 @@ window.__bk = {
   cellOf, isSolid: (x, z) => solidAt(x, z), bfs, get W(){ return W; }, CELL,
 };
 </script>
+<script>
+/* PLAYVERSE 통합 계정: 첫 화면에 로그인 단추만 띄운다 (저장할 기록이 없는 게임) */
+{const s=document.createElement('script');s.src=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/playverse/account.js?v=1';s.onload=()=>PV.pillWhen(()=>!document.getElementById('title').classList.contains('hidden'));document.head.append(s)}
+</script>
 </body>
 </html>
