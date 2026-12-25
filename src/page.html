@@ -32,6 +32,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Malg
 .btn:hover{background:#f3e18a}
 #over h1{color:#b11;text-shadow:0 0 22px rgba(200,0,0,.5)}
 .hidden{display:none!important}
+#warn{z-index:20;background:#0c0a03;padding:0 24px;box-sizing:border-box}
 #glitch{position:fixed;inset:0;pointer-events:none;display:none;z-index:3}
 #glitch i{position:absolute;left:0;right:0;backdrop-filter:invert(1) hue-rotate(160deg) contrast(1.6);-webkit-backdrop-filter:invert(1) hue-rotate(160deg) contrast(1.6)}
 #face{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4;background:#000 center/cover no-repeat}
@@ -89,6 +90,13 @@ body.touch .touch-only,body.pad .pad-only{display:block}
 <div id="stam"><i id="stamfill"></i></div>
 <div id="msg"></div>
 <div id="note"></div>
+
+<div id="warn" class="screen">
+  <h2 style="color:#e9d77a;font-size:30px;margin-bottom:18px">주의</h2>
+  <p style="font-size:18px">이 게임에는 <b>갑자기 놀라게 하는 장면</b>과 큰 소리, 그리고 <b>빠르게 깜빡이는 빛</b>이 나옵니다.</p>
+  <p style="font-size:18px">빛에 민감하거나 심장이 약하다면 하지 마세요.</p>
+  <button class="btn" id="warnOk" style="margin-top:26px">알겠습니다</button>
+</div>
 
 <div id="title" class="screen">
   <h1>THE BACKROOMS</h1>
@@ -159,7 +167,7 @@ body.touch .touch-only,body.pad .pad-only{display:block}
 <!--GAME-->
 <script>
 /* RIFTARC 통합 계정: 첫 화면에 로그인 단추만 띄운다 (저장할 기록이 없는 게임) */
-{const s=document.createElement('script');s.src=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/riftarc/account.js?v=1';s.onload=()=>PV.pillWhen(()=>!document.getElementById('title').classList.contains('hidden'));document.head.append(s)}
+{const s=document.createElement('script');s.src=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/riftarc/account.js?v=1';s.onload=()=>PV.pillWhen(()=>document.getElementById('warn').classList.contains('hidden')&&!document.getElementById('title').classList.contains('hidden'));document.head.append(s)}
 </script>
 </body>
 </html>

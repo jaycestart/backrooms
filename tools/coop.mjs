@@ -2,7 +2,7 @@
 const PART=process.env.PART||'1';
 export default async({p,wait})=>{
  let bad=0;const ok=(n,v,x='')=>{console.log(v?'  ok ':'FAIL ',n,v?'':JSON.stringify(x));if(!v)bad++};const [A,B,C]=p;
- for(const [i,q] of p.entries())await q.ev(`document.getElementById('coopBtn').click();document.getElementById('cName').value='선수${i+1}';__bk.freeze=true;1`);
+ for(const [i,q] of p.entries())await q.ev(`document.getElementById('warnOk').click();document.getElementById('coopBtn').click();document.getElementById('cName').value='선수${i+1}';__bk.freeze=true;1`);
  await A.ev(`document.getElementById('cMake').click()`);let code='';for(let i=0;i<80&&!/^\d{4}$/.test(code);i++){await wait(300);code=await A.ev(`document.getElementById('cCode').textContent`)}
  const join=async(q,n)=>{await q.ev(`document.getElementById('cNum').value='${code}';document.getElementById('cJoin').click()`);const t=Date.now();for(let i=0;i<130;i++){await wait(200);if(await A.ev(`Object.keys(__bk.CO.names).length`)===n)break}console.log('들어옴',Date.now()-t,'ms')};
  const run=async(sec,qs=p)=>{for(let i=0;i<sec*10;i++){const t=Date.now();await Promise.all(qs.map(q=>q.ev(`__bk.step(3,1/30);1`)));const d=100-(Date.now()-t);if(d>0)await wait(d)}};

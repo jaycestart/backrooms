@@ -988,6 +988,7 @@ function setPause(p){
   if (p){ state = 'paused'; $('pause').classList.remove('hidden'); audio.duck(true); }
   else { state = 'playing'; $('pause').classList.add('hidden'); audio.duck(false); lockPointer(); }
 }
+$('warnOk').onclick = () => $('warn').classList.add('hidden');
 $('startBtn').onclick = () => { audio.init(); $('title').classList.add('hidden'); totalTime = 0; deaths = 0; startStage(0); state = 'playing'; lockPointer(); };
 $('resumeBtn').onclick = () => setPause(false);
 $('retryBtn').onclick = () => retry();
@@ -1067,7 +1068,8 @@ function pollPad(dt){
   if (hit(3)) toggleTorch();
   if (hit(9)){ if (state === 'playing') setPause(true); else if (state === 'paused') setPause(false); }
   if (hit(0) || hit(1) && state !== 'playing'){
-    if (state === 'title' || !$('title').classList.contains('hidden')){ $('startBtn').click(); setTimeout(() => { if (audio.suspended) showMsg('소리가 안 들리면 화면을 한 번 클릭하세요', 4); }, 400); }
+    if (!$('warn').classList.contains('hidden')) $('warnOk').click();
+    else if (state === 'title' || !$('title').classList.contains('hidden')){ $('startBtn').click(); setTimeout(() => { if (audio.suspended) showMsg('소리가 안 들리면 화면을 한 번 클릭하세요', 4); }, 400); }
     else if (state === 'paused') setPause(false);
     else if (state === 'over') retry();
     else if (state === 'clear') nextStage();

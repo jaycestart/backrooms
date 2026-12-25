@@ -1,5 +1,5 @@
 // 혼자 하는 화면과 괴물 촬영
-export default async({p})=>{const q=p[0],ev=q.ev;await ev(`__bk.draw??=()=>__bk.step(1);document.getElementById('startBtn').click();1`);
+export default async({p})=>{const q=p[0],ev=q.ev;await ev(`__bk.draw??=()=>__bk.step(1);document.getElementById('warnOk').click();document.getElementById('startBtn').click();1`);
  const st=i=>ev(`__bk.freeze=false;__bk.startStage(${i});__bk.freeze=true;__bk.scareT=1e9;__bk.peekT=1e9;__bk.lurkT=1e9;__bk.gazerT=1e9;for(const e of __bk.ents){e.x=e.z=60}__bk.step(20);1`);
  await st(0);await q.shot('l0');await ev(`__bk.player.torch=true;__bk.step(6);1`);await q.shot('l0t');
  // 괴물을 눈앞에
