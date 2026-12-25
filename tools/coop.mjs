@@ -6,7 +6,7 @@ export default async({p,wait})=>{
  await A.ev(`document.getElementById('cMake').click()`);let code='';for(let i=0;i<80&&!/^\d{4}$/.test(code);i++){await wait(300);code=await A.ev(`document.getElementById('cCode').textContent`)}
  const join=async(q,n)=>{await q.ev(`document.getElementById('cNum').value='${code}';document.getElementById('cJoin').click()`);const t=Date.now();for(let i=0;i<130;i++){await wait(200);if(await A.ev(`Object.keys(__bk.CO.names).length`)===n)break}console.log('들어옴',Date.now()-t,'ms')};
  const run=async(sec,qs=p)=>{for(let i=0;i<sec*10;i++){const t=Date.now();await Promise.all(qs.map(q=>q.ev(`__bk.step(3,1/30);1`)));const d=100-(Date.now()-t);if(d>0)await wait(d)}};
- const quiet=q=>q.ev(`__bk.scareT=__bk.peekT=__bk.lurkT=__bk.smilerT=1e9;1`),lag=process.env.Q?1800:250;
+ const quiet=q=>q.ev(`__bk.scareT=__bk.peekT=__bk.lurkT=__bk.gazerT=1e9;1`),lag=process.env.Q?1800:250;
  const calm=async g=>{for(const q of p)await q.ev(`__bk.grace=${g};1`)};
  await join(B,2);await A.ev(`document.getElementById('cGo').click()`);await wait(lag+500);for(const q of [A,B])await quiet(q);await calm(99);await run(1,[A,B]);
  const S=q=>q.ev(`({s:__bk.state,seed:__bk.seed,st:__bk.stage,got:__bk.got,b:__bk.bossPhase,fu:__bk.fusesOn,l:__bk.lives,p:[__bk.player.x,__bk.player.z],it:__bk.items.map(i=>[+i.x.toFixed(1),+i.z.toFixed(1),i.taken]),f:__bk.fuses.map(i=>[+i.x.toFixed(1),+i.z.toFixed(1),i.on]),d:[+__bk.door.ix.toFixed(1),+__bk.door.iz.toFixed(1)],boss:__bk.boss&&[__bk.boss.x,__bk.boss.z,__bk.boss.state],e:__bk.ents.map(e=>[e.x,e.z,e.state]),m:[...__bk.CO.pl.values()].map(p=>[p.id,p.x,p.z,p.down,p.seen])})`);

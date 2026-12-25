@@ -83,7 +83,7 @@ function texSkin(){
   return c;
 }
 function texWhite(){ const [c, x] = mkCanvas(8, 8); x.fillStyle = '#fff'; x.fillRect(0, 0, 8, 8); return c; }
-const NOTES = ['보지 마.', '불이 깜빡이면\n그것이 가까이 있다', '뛰지 마.\n발소리를 듣는다', '웃는 얼굴을 봤다면\n이미 늦었다', '37일째.\n벽이 숨을 쉰다', '손전등을 켜면\n그것도 너를 본다', '초록 문은 진짜일까', '뒤 돌 아 보 지 마'];
+const NOTES = ['보지 마.', '불이 깜빡이면\n그것이 가까이 있다', '뛰지 마.\n발소리를 듣는다', '여러 개의 눈과 마주쳤다면\n이미 늦었다', '37일째.\n벽이 숨을 쉰다', '손전등을 켜면\n그것도 너를 본다', '초록 문은 진짜일까', '뒤 돌 아 보 지 마'];
 function texPage(i){
   const r = mulberry(100 + i), [c, x] = mkCanvas(256, 320);
   x.beginPath(); x.moveTo(8, 10);
@@ -316,19 +316,21 @@ function buildCrawler(body, glow, c, pose, t){
     for (let f = 0; f < 3; f++) box(body, M(fo, trans(0, -0.66, 0), rotY((f - 1)*0.5)), 0, -0.02, 0.1, 0.02, 0.02, 0.22);
   }
 }
-// 스마일러: 어둠 속에 떠 있는 눈과 커다란 웃음만 빛난다
-function buildSmiler(glow, s, scale, t){
+// 눈무리: 크기가 제각각인 세로 눈 일곱 개가 따로따로 깜빡인다. 달려들 때는 한꺼번에 크게 뜬다
+const GAZE = [[0, 0.02, 1.5, 0], [-0.36, 0.2, 0.9, 0.35], [0.38, 0.12, 1.0, -0.3], [-0.2, -0.34, 0.75, -0.2], [0.24, -0.3, 0.85, 0.25], [0.12, 0.42, 0.7, 0.1], [-0.5, -0.12, 0.55, -0.45]];
+function buildGazer(glow, s, scale, t){
   const M = (...ms) => ms.reduce((a, b) => mul(a, b));
-  const M0 = M(trans(s.x, s.y || 1.75, s.z), rotY(s.h), scaleM(scale), rotZ(Math.sin(t*0.9)*0.08));
-  for (const ex of [-0.22, 0.22]) box(glow, M(M0, trans(ex, 0.28, 0), rotZ(ex < 0 ? -0.3 : 0.3)), 0, 0, 0, 0.16, 0.06, 0.02);
-  const N = 15;
-  for (let i = 0; i < N; i++){
-    const a = -1 + i*2/(N - 1), x = a*0.52;
-    const yu = -0.02 - (1 - a*a)*0.12, yl = -0.02 - (1 - a*a)*0.36, h = yu - yl;
-    if (h < 0.02) continue;
-    box(glow, M0, x, yu - h*0.22, 0, 0.05, h*0.42, 0.02);
-    box(glow, M0, x, yl + h*0.2, 0, 0.05, h*0.38, 0.02);
-  }
+  const M0 = M(trans(s.x, s.y || 1.75, s.z), rotY(s.h), scaleM(scale), rotZ(Math.sin(t*0.7)*0.12));
+  GAZE.forEach(([x, y, k, r], i) => {
+    const wide = s.state === 'rush' || (s.grow || 0) > 1, open = wide ? 1.35 : Math.min(1, Math.abs(Math.sin(t*0.55 + i*1.9))*5);
+    // 양쪽 눈꺼풀을 세 토막씩 이어 위아래가 뾰족한 세로 눈을 만든다
+    const h = 0.17*k, w = Math.max(0.006, 0.062*k*open), E = M(M0, trans(x, y, 0), rotZ(r)), T = [-1, -0.45, 0.45, 1];
+    for (const sx of [-1, 1]) for (let j = 0; j < 3; j++){
+      const x1 = sx*w*(1 - T[j]*T[j]), x2 = sx*w*(1 - T[j+1]*T[j+1]), dx = x2 - x1, dy = (T[j+1] - T[j])*h;
+      box(glow, M(E, trans((x1 + x2)/2, (T[j] + T[j+1])/2*h, 0), rotZ(-Math.atan2(dx, dy))), 0, 0, 0, 0.014*k, Math.hypot(dx, dy)*1.08, 0.02);
+    }
+    if (open > 0.3){ box(glow, E, 0, 0, 0, 0.034*k, h*0.62, 0.02); box(glow, E, 0, 0, 0, 0.018*k, h*1.05, 0.02); }
+  });
 }
 
 // ===================== 보스 =====================
@@ -388,7 +390,7 @@ function startBoss(){
   bossPhase = true;
   // 다른 것들은 숨을 죽인다
   ents = []; if (cfg.boss === 'hound') crawlers = [];
-  smiler = null; smilerT = 1e9; lurk = null; lurkT = 1e9; ambush = null; runner = null; phantom = null; peekT = 1e9; scareT = 1e9; audio.silence(false);
+  gazer = null; gazerT = 1e9; lurk = null; lurkT = 1e9; ambush = null; runner = null; phantom = null; peekT = 1e9; scareT = 1e9; audio.silence(false);
   placeFuses();
   const d = bfs(cellOf(player.x, player.z));
   boss = makeBoss(cfg.boss, farCell(d, cfg.boss === 'statue' ? 7 : 11));
@@ -758,7 +760,7 @@ function leash(){
   if (!CO.guest) for (const c0 of crawlers) if (far(c0, 70)){ const c = farCell(d, 12); c0.x = cx_(c); c0.z = cz_(c); c0.state = 'wander'; c0.field = null; c0.goal = -1; }
   for (const w of watchers) if (far(w, 60)){ const c = farCell(d, 9); w.x = cx_(c); w.z = cz_(c); }
   if (!CO.guest && boss && boss.state !== 'hide' && far(boss, 60)){ const c = farCell(d, 12); boss.x = cx_(c); boss.z = cz_(c); boss.field = null; boss.goal = -1; }
-  if (smiler && far(smiler, 40)) smiler = null;
+  if (gazer && far(gazer, 40)) gazer = null;
   if (CO.guest) return;
   for (const it of items) if (!it.taken && far(it, 60)){
     const s = wallSpot(pickWallCell(d, 6, 16, items.filter(o => o !== it && !o.taken), 10), 0.19, 0.24, 1.25 + rng()*0.4, 1.4, 0.5, 0.7);
@@ -855,7 +857,7 @@ function buildMeshes(){
 // ===================== 게임 상태 =====================
 const player = {x: 0, z: 0, yaw: 0, pitch: 0, lives: 3, eye: 1.6, crouch: false, stamina: 1, bob: 0, stepT: 0, moving: 0, sprint: false, exhausted: false, torch: false, battery: 1};
 let decalPos = [], pField = null, pfT = 0, faceDelay = 0, forceDark = 0, forceBright = 0;
-let crawlers = [], watchers = [], smiler = null, smilerT = 30, scareT = 30, ambush = null, runner = null, decalMeshes = [], faintT = 0, glitchT = 0, faceT = 0, pickups = 0;
+let crawlers = [], watchers = [], gazer = null, gazerT = 30, scareT = 30, ambush = null, runner = null, decalMeshes = [], faintT = 0, glitchT = 0, faceT = 0, pickups = 0;
 let phantom = null, peekT = 30, breathT = 4, lurk = null, lurkT = 40;
 let stageIdx = 0, cfg = STAGES[0], state = 'title', got = 0, stageTime = 0, totalTime = 0, deaths = 0;
 let flicker = 1, blackout = 0, shake = 0, catcher = null, caughtT = 0, msgT = 0;
@@ -895,7 +897,7 @@ function placeExtras(){
   for (let k = 0; k < cfg.crawlers; k++){ const c = farCell(dist, 14); crawlers.push(makeCrawler(cx_(c), cz_(c))); }
   watchers = [];
   for (let k = 0; k < cfg.watchers; k++){ const c = farCell(dist, 9); watchers.push({x: cx_(c), z: cz_(c), h: rng()*6.28, ph: 0, tilt: 0.3, twitchT: 1, state: 'stare', moveT: 2}); }
-  smiler = null; smilerT = 25 + Math.random()*20; scareT = 30 + Math.random()*20; ambush = null; runner = null;
+  gazer = null; gazerT = 25 + Math.random()*20; scareT = 30 + Math.random()*20; ambush = null; runner = null;
   buildDecals();
 }
 function respawn(){
@@ -908,7 +910,7 @@ function respawn(){
   for (const c0 of crawlers){ const c = farCell(dist, 12); c0.x = cx_(c); c0.z = cz_(c); c0.state = 'wander'; c0.field = null; c0.goal = -1; }
   }
   for (const w of watchers){ if (Math.hypot(w.x - player.x, w.z - player.z) < 12){ const c = farCell(dist, 9); w.x = cx_(c); w.z = cz_(c); } }
-  smiler = null; smilerT = 25; lurk = null; lurkT = 30; phantom = null; ambush = null; runner = null; audio.silence(false);
+  gazer = null; gazerT = 25; lurk = null; lurkT = 30; phantom = null; ambush = null; runner = null; audio.silence(false);
   blackout = 0; flicker = 1; catcher = null;
   if (boss && !CO.on){ const c = farCell(dist, 12), k = boss.kind; Object.assign(boss, makeBoss(k, c)); boss.t = 1; if (k === 'hound'){ boss.state = 'wander'; } }
   fuseHold = 0; $('fuseProg').style.display = 'none';
@@ -1160,7 +1162,7 @@ const audio = (() => {
     clicks(vol, pan){ for (let i = 0; i < 3; i++) setTimeout(() => { tone(1700 + Math.random()*600, 'square', vol*0.5, 0.001, 0.015, pan); noiseHit(vol*0.6, 3000, 0.02, pan); }, i*45); },
     creak(vol, pan){ tone(140 + Math.random()*40, 'sawtooth', vol*0.4, 0.05, 0.4, pan, 90); noiseHit(vol*0.5, 400, 0.25, pan); },
     giggle(vol, pan){ for (let i = 0; i < 6; i++) setTimeout(() => tone(900 + Math.random()*350, 'triangle', vol, 0.01, 0.09, pan, 700), i*95); },
-    smilerScream(){ for (const f of [520, 780, 1040]) tone(f, 'sawtooth', 0.15, 0.01, 1.1, 0, f*1.8); noiseHit(0.8, 8000, 0.9); },
+    gazerScream(){ for (const f of [520, 780, 1040]) tone(f, 'sawtooth', 0.15, 0.01, 1.1, 0, f*1.8); noiseHit(0.8, 8000, 0.9); },
     screech(pan, vol){ tone(1500, 'sawtooth', 0.12*vol, 0.02, 0.6, pan, 600); tone(1580, 'sawtooth', 0.1*vol, 0.02, 0.6, pan, 640); noiseHit(0.3*vol, 5000, 0.5, pan); },
     powerDown(){ tone(120, 'sawtooth', 0.25, 0.01, 1.2, 0, 25); noiseHit(0.4, 900, 0.3); },
     farScream(pan){
@@ -1329,8 +1331,8 @@ function update(dt){
     if (boss.kind === 'statue' && !CO.guest){ statueBlinkT -= dt; if (statueBlinkT <= 0){ statueBlinkT = 9 + Math.random()*5; blackout = 0.55 + Math.random()*0.35; audio.powerDown(); CO.ev('blk', blackout); } }
   }
   for (const w of watchers) updateWatcher(w, dt);
-  updateSmiler(dt); if (state !== 'playing') return;
-  if (smiler && smiler.state === 'rush'){ chasing = true; nearest = Math.min(nearest, Math.hypot(smiler.x - player.x, smiler.z - player.z)); }
+  updateGazer(dt); if (state !== 'playing') return;
+  if (gazer && gazer.state === 'rush'){ chasing = true; nearest = Math.min(nearest, Math.hypot(gazer.x - player.x, gazer.z - player.z)); }
   updateEvents(dt, nearest, chasing);
   if (faceDelay > 0){ faceDelay -= dt; if (faceDelay <= 0){ faceT = 0.5; audio.scare(); shake = 1.2; glitchT = 0.5; } }
   // 형광등 깜빡임: 그것이 가까울수록 심해짐
@@ -1558,37 +1560,37 @@ function updateWatcher(w, dt){
   }
   w.close = Math.hypot(w.x - player.x, w.z - player.z) < 2.2;
 }
-// ===== 스마일러: 어둠 속 웃는 얼굴. 오래 쳐다보면 달려든다 =====
-function spawnSmiler(){
+// ===== 눈무리: 어둠 속에 떠서 깜빡이는 여러 개의 눈. 오래 쳐다보면 달려든다 =====
+function spawnGazer(){
   const d = pField || bfs(cellOf(player.x, player.z)); let best = -1, bl = 999;
   for (let i = 0; i < W*H; i++) if (d[i] >= 4 && d[i] <= 8){ const l = lightL[i] + Math.random()*25; if (l < bl){ bl = l; best = i; } }
   if (best < 0) return false;
-  smiler = {x: cx_(best), z: cz_(best), y: 1.75, h: 0, state: 'idle', t: 0, look: 0, away: 0, grow: 0, ph: 0, moving: 0, giggled: false};
+  gazer = {x: cx_(best), z: cz_(best), y: 1.75, h: 0, state: 'idle', t: 0, look: 0, away: 0, grow: 0, ph: 0, moving: 0, giggled: false};
   return true;
 }
-function updateSmiler(dt){
-  if (!smiler){ smilerT -= dt; if (smilerT <= 0){ smilerT = 4; spawnSmiler(); } return; }
-  const s = smiler, d = Math.hypot(s.x - player.x, s.z - player.z);
+function updateGazer(dt){
+  if (!gazer){ gazerT -= dt; if (gazerT <= 0){ gazerT = 4; spawnGazer(); } return; }
+  const s = gazer, d = Math.hypot(s.x - player.x, s.z - player.z);
   s.t += dt; if (s.state === 'idle') s.grow = Math.min(1, s.grow + dt*0.7); s.h = Math.atan2(player.x - s.x, player.z - s.z);
   const los = canSee(player.x, player.z, s.x, s.z, 20);
   if (s.state === 'idle'){
     const looking = los && inView(s.x, s.z, Math.cos(0.45));
     const torchHit = looking && player.torch && inView(s.x, s.z, Math.cos(0.2));
     if (looking){
-      if (!s.giggled){ s.giggled = true; audio.giggle(0.25, panOf(s.x, s.z)); }
+      if (!s.giggled){ s.giggled = true; audio.clicks(0.3, panOf(s.x, s.z)); }
       s.look += dt*(torchHit ? 3 : 1);
-      if (s.look > 2.2){ s.state = 'rush'; s.wind = 0.6; audio.smilerScream(); glitchT = 0.5; shake = 0.8; showMsg('눈을 돌려!', 1.5); }
+      if (s.look > 2.2){ s.state = 'rush'; s.wind = 0.6; audio.gazerScream(); glitchT = 0.5; shake = 0.8; showMsg('눈을 돌려!', 1.5); }
     } else s.look = Math.max(0, s.look - dt*0.5);
-    if (s.t > 24 && !looking){ smiler = null; smilerT = 30 + Math.random()*30; }
+    if (s.t > 24 && !looking){ gazer = null; gazerT = 30 + Math.random()*30; }
     return;
   }
   // 달려드는 중: 눈을 돌리고 있으면 사라진다
   if (!inView(s.x, s.z, Math.cos(0.75)) || !los) s.away += dt; else s.away = 0;
-  if (s.away > 0.35){ audio.giggle(0.35, panOf(s.x, s.z)); blackout = 0.25; smiler = null; smilerT = 35 + Math.random()*30; showMsg('…사라졌다', 1.5); return; }
-  s.wind -= dt; if (s.wind > 0){ s.grow = 1 + (0.6 - s.wind)*0.5; return; } // 웃음이 찢어지듯 커진 뒤 달려든다
+  if (s.away > 0.35){ audio.clicks(0.4, panOf(s.x, s.z)); blackout = 0.25; gazer = null; gazerT = 35 + Math.random()*30; showMsg('…사라졌다', 1.5); return; }
+  s.wind -= dt; if (s.wind > 0){ s.grow = 1 + (0.6 - s.wind)*0.5; return; } // 눈이 한꺼번에 커진 뒤 달려든다
   moveAlong(s, pField, 3.6, dt);
   if (d < 2.5){ const dx = player.x - s.x, dz = player.z - s.z, dl = Math.hypot(dx, dz) || 1; s.x += dx/dl*2*dt; s.z += dz/dl*2*dt; }
-  if (d < 0.9) caught(s, 'smiler');
+  if (d < 0.9) caught(s, 'gazer');
 }
 // ===== 깜짝 장면: 정전 매복 / 복도를 가로지르는 형체 =====
 function updateEvents(dt, nearest, chasing){
@@ -1613,7 +1615,7 @@ function updateEvents(dt, nearest, chasing){
   }
   scareT -= dt;
   if (scareT > 0) return;
-  if (chasing || nearest < 14 || (lurk && lurk.phase !== 'follow') || (smiler && smiler.state === 'rush')){ scareT = 5; return; }
+  if (chasing || nearest < 14 || (lurk && lurk.phase !== 'follow') || (gazer && gazer.state === 'rush')){ scareT = 5; return; }
   scareT = 28 + Math.random()*25;
   if (Math.random() < 0.5){
     ambush = {phase: 'dark', t: 0, x: 0, z: 0, h: 0, ph: 0, tilt: 0.4, twitchT: 0.3, state: 'stare'};
@@ -1653,10 +1655,10 @@ function updateCaught(dt){
   // 그것이 얼굴 앞으로
   let dy = catchYaw - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); player.yaw += dy*Math.min(1, dt*16);
   const fx = -Math.sin(catchYaw), fz = -Math.cos(catchYaw);
-  let dist = catcherKind === 'giant' ? Math.max(2.4, 4.0 - caughtT*5) : catcherKind === 'hound' ? Math.max(1.6, 3.0 - caughtT*6) : catcherKind === 'smiler' ? Math.max(1.45, 3.0 - caughtT*6) : catcherKind === 'crawler' ? Math.max(1.25, 2.6 - caughtT*6) : Math.max(1.6, 2.8 - caughtT*5);
+  let dist = catcherKind === 'giant' ? Math.max(2.4, 4.0 - caughtT*5) : catcherKind === 'hound' ? Math.max(1.6, 3.0 - caughtT*6) : catcherKind === 'gazer' ? Math.max(1.45, 3.0 - caughtT*6) : catcherKind === 'crawler' ? Math.max(1.25, 2.6 - caughtT*6) : Math.max(1.6, 2.8 - caughtT*5);
   while (dist > 0.6 && solidAt(player.x + fx*dist, player.z + fz*dist)) dist -= 0.1;
   catcher.x = player.x + fx*dist; catcher.z = player.z + fz*dist; catcher.h = Math.atan2(-fx, -fz);
-  if (catcherKind === 'smiler'){ catcher.y = player.eye - 0.12; catcher.grow = 1; }
+  if (catcherKind === 'gazer'){ catcher.y = player.eye - 0.12; catcher.grow = 1; }
   player.pitch += (-0.05 - player.pitch) * Math.min(1, dt*10);
   flicker = 0.3 + Math.random()*0.7; shake = 1;
   if (caughtT > 1.3 && player.lives > 1){
@@ -1694,7 +1696,7 @@ const fmt = s => String(s/60 | 0).padStart(2, '0') + ':' + String(s % 60 | 0).pa
 
 // ===================== 같이 하기 =====================
 // 방장의 컴퓨터가 괴물·종이·퓨즈를 맡고, 저마다 자기 몸을 움직인다. 길은 worldSeed 하나로 모두 똑같이 만들어진다.
-// 깜짝 장면(등 뒤, 매복, 스마일러, 멈춘 사람들)은 각자에게 따로 일어난다.
+// 깜짝 장면(등 뒤, 매복, 눈무리, 멈춘 사람들)은 각자에게 따로 일어난다.
 let T = player;   // 지금 생각하는 괴물이 노리는 사람
 let grace = 0;    // 막 일어난 뒤 잡히지 않는 시간
 const q2 = v => Math.round(v*100)/100, q3 = v => Math.round(v*1000)/1000;
@@ -1826,7 +1828,7 @@ const CO = {
     const enter = w.b && !bossPhase, was = fusesOn;
     if (enter){
       bossPhase = true; ents = []; if (cfg.boss === 'hound') crawlers = []; boss = null; fuses = [];
-      smiler = null; smilerT = 1e9; lurk = null; lurkT = 1e9; ambush = null; runner = null; phantom = null; peekT = 1e9; scareT = 1e9; faceDelay = 0; audio.silence(false);
+      gazer = null; gazerT = 1e9; lurk = null; lurkT = 1e9; ambush = null; runner = null; phantom = null; peekT = 1e9; scareT = 1e9; faceDelay = 0; audio.silence(false);
     }
     put(fuses, w.f, (o, r, same) => { o.on = !!r[4] || !!(same && o.on); }); fusesOn = w.f.filter(r => r[4]).length;
     const D = doorInfo, [fx, fz, nx, nz] = w.d;
@@ -1984,7 +1986,7 @@ function render(){
   if (boss) drawBoss();
   if (ambush && ambush.phase === 'show') buildMonster(monBody, monGlow, ambush, 'scare', totalTime);
   if (runner) buildMonster(monBody, monGlow, runner, 'run', totalTime);
-  if (smiler) buildSmiler(monGlow, smiler, (state === 'caught' && smiler === catcher ? 1.25 : 1) * (0.3 + 0.7*smiler.grow), totalTime);
+  if (gazer) buildGazer(monGlow, gazer, (state === 'caught' && gazer === catcher ? 1.25 : 1) * (0.3 + 0.7*gazer.grow), totalTime);
   if (lurk && lurk.visible && lurk.phase !== 'follow') buildMonster(monBody, monGlow, lurk, lurk.phase === 'seen' ? 'scare' : 'stare', totalTime);
   drawFriends();
   monBody.flush(); monGlow.flush(); suit.flush();
@@ -2078,7 +2080,7 @@ window.__bk = {
   step(n, dt){ const f = dbgFreeze; dbgFreeze = false; for (let i = 0; i < (n || 1); i++) tick(dt || 1/60); dbgFreeze = f; },
   set freeze(v){ dbgFreeze = v; }, get decals(){ return decalPos; },
   keys, player, inp, get ents(){ return ents; }, get phantom(){ return phantom; }, get lurk(){ return lurk; }, set lurkT(v){ lurkT = v; }, set peekT(v){ peekT = v; }, get items(){ return items; }, get door(){ return doorInfo; },
-  get crawlers(){ return crawlers; }, get watchers(){ return watchers; }, get smiler(){ return smiler; }, set smilerT(v){ smilerT = v; }, set scareT(v){ scareT = v; }, get ambush(){ return ambush; }, get runner(){ return runner; }, get faceT(){ return faceT; }, get lives(){ return player.lives; },
+  get crawlers(){ return crawlers; }, get watchers(){ return watchers; }, get gazer(){ return gazer; }, set gazerT(v){ gazerT = v; }, set scareT(v){ scareT = v; }, get ambush(){ return ambush; }, get runner(){ return runner; }, get faceT(){ return faceT; }, get lives(){ return player.lives; },
   get boss(){ return boss; }, get fuses(){ return fuses; }, get fusesOn(){ return fusesOn; }, get bossPhase(){ return bossPhase; }, startBoss, startStage, set statueBlinkT(v){ statueBlinkT = v; },
   get state(){ return state; }, get got(){ return got; }, get stage(){ return stageIdx; },
   cellOf, isSolid: (x, z) => solidAt(x, z), bfs, get W(){ return W; }, CELL,
