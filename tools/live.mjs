@@ -1,0 +1,5 @@
+// 공개된 주소에서 두 탭이 방 번호로 이어지는지
+export default async({p,wait})=>{const[A,B]=p;for(const q of p)await q.ev(`document.getElementById('warnOk')?.click();document.getElementById('coopBtn').click();1`);await A.ev(`document.getElementById('cMake').click()`);let c='';for(let i=0;i<60&&!/^\d{4}$/.test(c);i++){await wait(300);c=await A.ev(`document.getElementById('cCode').textContent`)}
+ await B.ev(`document.getElementById('cNum').value='${c}';document.getElementById('cJoin').click()`);for(let i=0;i<80&&await A.ev(`document.getElementById('cList').children.length`)<2;i++)await wait(200);await A.ev(`document.getElementById('cGo').click()`);await wait(4000);
+ for(const q of p)console.log(await q.ev(`window.__bk?JSON.stringify([__bk.state,__bk.seed,[...__bk.CO.pl.values()].map(p=>p.seen)]):JSON.stringify([BW.G.state,BW.G.story.code,[...BW.G.coop.pl.values()].map(p=>p.seen)])`));
+ await A.cmd('Page.bringToFront');await wait(2500);console.log(await A.ev(`new Promise(r=>{let n=0;const t=performance.now(),f=()=>{n++;const d=performance.now()-t;d<4000?requestAnimationFrame(f):r((n/d*1000).toFixed(0)+' fps')};requestAnimationFrame(f)})`))}
