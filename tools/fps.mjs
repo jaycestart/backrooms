@@ -1,0 +1,4 @@
+// 실제로 돌아가는 프레임 수(친구와 함께, 손전등 둘)
+export default async({p,wait})=>{const[A,B]=p;for(const q of p)await q.ev(`document.getElementById('coopBtn').click();1`);await A.ev(`document.getElementById('cMake').click()`);let c='';while(!/^\d{4}$/.test(c)){await wait(300);c=await A.ev(`document.getElementById('cCode').textContent`)}
+ await B.ev(`document.getElementById('cNum').value='${c}';document.getElementById('cJoin').click()`);while(await A.ev(`Object.keys(__bk.CO.names).length`)<2)await wait(200);await A.ev(`document.getElementById('cGo').click()`);await wait(1500);for(const q of p)await q.ev(`__bk.player.torch=true;__bk.grace=99;1`);
+ await A.cmd('Page.bringToFront');await wait(3000);console.log(await A.ev(`new Promise(r=>{let n=0;const t=performance.now(),f=()=>{n++;const d=performance.now()-t;d<5000?requestAnimationFrame(f):r((n/d*1000).toFixed(0)+' fps '+innerWidth+'x'+innerHeight)};requestAnimationFrame(f)})`))}
